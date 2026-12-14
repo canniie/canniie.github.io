@@ -1,0 +1,65 @@
+.site-header{transition:opacity .28s,translate .35s}
+body.in-game{overflow:hidden;overscroll-behavior:none}
+.in-game .site-header{opacity:0;translate:0 -30px;pointer-events:none}
+.in-game .first-light{height:100dvh;min-height:0;overflow:hidden}
+.in-game .intro,.in-game .island-actions{visibility:hidden;transition:visibility 0s .6s}
+#game{position:absolute;inset:0;z-index:4;outline:0;touch-action:none;user-select:none;-webkit-user-select:none;color:#34223e;isolation:isolate;animation:reveal .5s .35s backwards}
+@keyframes reveal{from{opacity:0;transform:translateY(-12px)}}
+#game button,.game-bar,.settings,.game-hud,.game-hud>span,.key-guide,.key-guide span,.touch{display:flex;align-items:center;justify-content:center}
+.game-bar,.game-hud{position:absolute;top:max(24px,4vh);height:50px}
+.game-bar{left:4%;right:4%;justify-content:space-between;pointer-events:none}
+#game .settings{gap:9px}
+#game button,.game-hud,.key-guide{background:#fff6e7e0;box-shadow:0 4px 14px #52234621,inset 0 1px 1px #ffffffe3;backdrop-filter:blur(12px);border:1px solid #6d394330;border-radius:35px;pointer-events:auto}
+#game button{min-width:46px;height:46px;gap:9px;font-weight:600;transition:background .3s,scale .2s}
+#game button:hover{background:#fff9ee}
+#game button:active,#game button.pressed{scale:.95;background:#ffd9bb}
+#game button:disabled{opacity:.52;cursor:default}
+#game [data-exit]{padding:0 21px 0 16px}
+#game [data-exit] svg,[data-key=left] svg{transform:rotate(180deg)}
+.game-hud{gap:18px;left:50%;transform:translateX(-50%);padding:0 22px;height:47px;font-variant-numeric:tabular-nums}
+#lives{color:#dc4b60;gap:2px}
+#lives .empty{color:#d7bcc0}
+#cakes{gap:7px;white-space:nowrap}
+#cakes b{font-weight:620;font-size:16px}
+.progress{width:min(14vw,225px);height:7px;border-radius:8px;background:#50354721;overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#ff944c,#c43457);transform-origin:0 0}
+.game-note,.key-guide{position:absolute;left:50%;transform:translateX(-50%);font-weight:570;white-space:nowrap}
+.game-note{top:15%;font-size:clamp(19px,2.9vw,49px);text-shadow:0 3px 9px #460d5088;color:#fff8eb;font-family:var(--hand)}
+.key-guide{bottom:6%;padding:10px 24px;gap:24px;font-size:15px}
+.key-guide span{gap:8px}
+kbd{font:inherit;font-weight:670;padding:1px 7px;border-radius:7px;background:#fff9f2;border:1px solid #33213c44;box-shadow:0 2px #5a314a45}
+.game-cover{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;background:#170d3491;color:#fff6e8;text-align:center;backdrop-filter:blur(6px);z-index:-1}
+.game-cover h2{font:400 clamp(54px,min(9vw,14vh),135px)/1 var(--serif);letter-spacing:-.045em}
+.game-cover p{max-width:min(85%,470px);font-size:clamp(16px,1.45vw,22px);text-wrap:balance;margin:18px auto 27px}
+#game #start{padding-inline:36px;color:#382036;border:none}
+.touch{display:none;position:absolute;left:5%;right:5%;bottom:max(22px,6dvh);gap:15px}
+#game .touch button{width:61px;height:61px;touch-action:none}
+#game .touch [data-key=jump]{width:auto;padding:0 25px;margin-left:auto}
+[data-key=jump] svg{transform:rotate(-90deg)}
+@media(pointer:coarse),(max-width:760px){
+  .key-guide{display:none}
+  .touch{display:flex}
+  #game button{min-width:37px;height:37px;font-size:14px}
+  .game-bar{height:37px;top:max(17px,env(safe-area-inset-top))}
+  .game-hud{height:38px;padding-inline:14px;gap:11px;top:17px}
+  .game-hud .icon{width:17px}
+  #cakes b{font-size:14px}
+  .game-note{top:17%}
+}
+@media(max-width:645px){
+  .game-hud{top:max(72px,calc(55px + env(safe-area-inset-top)));padding-inline:17px}
+  .progress{width:28vw}
+  .game-note{top:20%}
+}
+@media(max-width:350px){
+  .touch{gap:10px}
+  #game .touch [data-key=jump]{padding-inline:16px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .game-bar,.game-hud{top:10px}
+  #game .touch button{width:52px;height:52px}
+  .touch{bottom:12px}
+  .game-cover p{margin:9px 0 12px}
+}
+#game #prize-print{background:transparent;color:#fff9eb;border:0;box-shadow:none;backdrop-filter:none;margin-top:14px;font-size:16px}
+#prize-print:hover{text-decoration:underline;text-underline-offset:4px}

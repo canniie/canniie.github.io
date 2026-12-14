@@ -1,1 +1,34 @@
-# canniie.github.io
+# Yincan Hong · Volcano Island
+
+Open [index.html](index.html) in a browser. The site works offline without a server or build step.
+
+## Around the island
+
+- [About me](index.html#about) includes [Education](index.html#education). Tap the mountain for an eruption, press and hold for a larger burst, or drag to turn the island. Tap the moon for night and select **Scorpio** to reveal a constellation.
+- [Hobbies](index.html#hobbies) is a ring of six objects. Swipe or press the arrow keys to turn it. Select the front object to find its photograph.
+- [Plog](index.html#plog) has a moving film strip, a grid and a full-size viewer. Swipe or use the arrow keys. Escape closes the viewer.
+
+## Volcano Run
+
+Select Kuromi on her ledge or **Play Volcano Run**. The camera shifts and the course rises out of the water. The first movement starts the run.
+
+Use the arrow keys or A and D to move. Press Space, W or the up arrow to jump and press again for a second jump. On touchscreens, hold a direction with one finger and tap Jump with the other. Watch the landing marks for rocks, pass the flags to set checkpoints and collect up to 17 cakes. P pauses, and Escape or **Home** takes you back to the island.
+
+Finishing a run leaves a flag and cake on the island and adds a print to Plog. The print is a local capture of the game's canvases. The page never accesses the device camera. The latest finish, best score and nighttime preference stay in the browser when local storage is available. Sound starts off. The tide and chimes are synthesized locally.
+
+## Edit the site
+
+- [index.html](index.html) contains the biography, schools and inline avatar. [style.css](style.css) and [game.css](game.css) handle the layout, typography and controls.
+- [album.js](js/album.js) contains the hobbies and 10 sample prints. The last number on each hobby picks a photo, starting at zero. To use a personal photo, add the file in [images](images) and replace the corresponding entry in the pictures list with a title, caption, alternative text and file path.
+
+```js
+['An evening walk', 'Just before the tide turned.', 'Moon over the pier', 'images/walk.jpg'],
+```
+
+The gallery crops photographs to centered squares. Adjust the sample-image disclosure when replacing the original Imagegen illustrations.
+
+## Rendering and controls
+
+- [volcano.js](js/volcano.js) coordinates a single camera transition. [studio.js](js/studio.js), [island.js](js/island.js), [kuromi.js](js/kuromi.js) and [course.js](js/course.js) build the models from geometry. [illustrations.js](js/illustrations.js) paints water, sky, stars and erupting lava. [paper.js](js/paper.js) draws a simplified version for browsers without WebGL.
+- [game.js](js/game.js) handles keyboard and touch input, collisions and the fixed simulation step. [app.js](js/app.js) handles navigation, preferences and sound.
+- The runtime and fonts are bundled with their licenses for [Three.js 0.160.1](vendor/three-LICENSE.txt), [DM Sans](fonts/DMSans-OFL.txt), [Instrument Serif](fonts/Instrument-OFL.txt) and [Caveat](fonts/Caveat-OFL.txt).

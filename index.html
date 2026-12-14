@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <meta name="description" content="Yincan Hong, first-year Applied Statistics student at Guangdong University of Technology. Meet me and Kuromi on my little volcanic island.">
+  <title>Yincan Hong · About me</title>
+  <link rel="icon" href="moon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="game.css">
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="js/studio.js"></script>
+  <script defer src="js/island.js"></script>
+  <script defer src="js/kuromi.js"></script>
+  <script defer src="js/illustrations.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/course.js"></script>
+  <script defer src="js/paper.js"></script>
+  <script defer src="js/volcano.js"></script>
+  <script defer src="js/album.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+      <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m-15.6 0 2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.4A9 9 0 0 1 9.6 3.2a9 9 0 1 0 11.2 11.2Z"/><path d="M17 3v5m-2.5-2.5h5"/></symbol>
+      <symbol id="controller" viewBox="0 0 24 24"><path d="M9 6h6c3.3-1 5.2.6 6 4.1.6 2.3 1.7 7-.1 8.1-1.9 1.2-3.1-.5-5.2-2.6H8.3c-2.1 2.1-3.3 3.8-5.2 2.6-1.8-1.1-.7-5.8-.1-8.1C3.8 6.6 5.7 5 9 6Z"/><path d="M6.1 10.7h3.8M8 8.8v3.8M15.1 11.45h.2m2.2-2.1h.2" stroke-width="1.9"/></symbol>
+      <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+      <symbol id="ribbon" viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="16" rx="1"/><path d="M3 6v12m18-12v12"/></symbol>
+      <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+      <symbol id="small-star" viewBox="0 0 36 36"><path d="M18 0Q20 16 36 18Q20 20 18 36Q16 20 0 18Q16 16 18 0" stroke="none" fill="currentColor"/></symbol>
+      <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></symbol>
+      <symbol id="reload" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.9 6.5M3 5v7h7"/></symbol>
+      <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C8 18 2 14 2 8A5.4 5.4 0 0 1 12 5 5.4 5.4 0 0 1 22 8C22 14 16 18 12 21Z"/></symbol>
+      <symbol id="cake" viewBox="0 0 24 24"><path d="M3 10l12-4 6 5v9H3Z" fill="#ffbc74"/><path d="M4 15h16M4 11h16" stroke-width="2.4" stroke="#fff2db"/><circle fill="#f34854" cx="13" cy="6" r="3.5"/></symbol>
+    </defs>
+  </svg>
+  <div class="sky" aria-hidden="true"><div class="nightfall"></div></div>
+  <header class="site-header frame">
+    <div class="brand">
+      <button id="kuromi" aria-label="Wake the volcano with Kuromi" title="Wake the volcano">
+        <svg class="kuromi" viewBox="0 0 100 90" aria-hidden="true">
+          <g fill="#333446" stroke="#232536" stroke-width="3" stroke-linejoin="round">
+            <path d="M37 34 34 19 6 5 10 41 28 46M63 34 66 19 94 5 90 41 72 46"/>
+            <circle cx="6" cy="6" r="4"/><circle cx="94" cy="6" r="4"/>
+            <path d="M50 18C23 18 11 37 11 56S26 85 50 85 89 75 89 56 77 18 50 18Z"/>
+            <path d="M50 84C31 84 21 77 21 66Q21 52 37 48L50 53 63 48Q79 52 79 66C79 77 69 84 50 84Z" fill="#fffdfa" stroke-width="2.1"/>
+          </g>
+          <g fill="#efb1ce"><ellipse cx="50" cy="38" rx="10" ry="8"/><path d="M46 44v4h8v-4Z"/></g>
+          <g fill="#333446"><ellipse cx="45.5" cy="39" rx="2" ry="2.4"/><ellipse cx="54.5" cy="39" rx="2" ry="2.4"/><path d="M48 46h1v3h-1zm3 0h1v3h-1z"/></g>
+          <g class="eyes" fill="#242431"><path d="M31 55Q34 58 39 59C41 67 35 71 32 66Q30 63 31 55M69 55Q66 58 61 59C59 67 65 71 68 66Q70 63 69 55"/><path d="m33 59-3-3m37 3 3-3" stroke="#242431" stroke-width="2" stroke-linecap="round"/></g>
+          <g fill="#f8bfd0"><ellipse cx="29" cy="69" rx="4" ry="2.1"/><ellipse cx="71" cy="69" rx="4" ry="2.1"/><ellipse cx="50" cy="68" rx="2.7" ry="1.9" stroke="#252630" stroke-width="1.2"/></g>
+          <path d="M46 72Q50 76 54 72Q51 80 46 72" fill="#fdafd0" stroke="#242431" stroke-width="1.65" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <a href="#about" aria-label="Yincan Hong, home">Yincan</a><svg class="brand-spark"><use href="#small-star"/></svg>
+    </div>
+    <nav aria-label="Main pages">
+      <a href="#about" aria-current="page">About me</a>
+      <a href="#hobbies">Hobbies</a>
+      <a href="#plog">Plog</a>
+    </nav>
+    <div class="tools">
+      <button id="sound" class="audio-switch" aria-pressed="false" aria-label="Enable ocean sounds" title="Enable ocean sounds"><span></span><span></span><span></span><span></span><span></span></button>
+      <button class="round" data-light aria-label="Moonlight"><svg class="icon"><use href="#moon"/></svg></button>
+      <button class="round" data-play aria-label="Play Volcano Run" title="Play Volcano Run"><svg class="icon"><use href="#controller"/></svg></button>
+    </div>
+  </header>
+
+  <main>
+    <article class="page" data-page="about">
+      <section class="first-light">
+        <div class="landscape">
+          <canvas id="shore" aria-hidden="true"></canvas>
+          <canvas id="world" aria-hidden="true"></canvas>
+          <canvas id="firelight" aria-hidden="true"></canvas>
+          <div class="island-actions">
+            <button id="crater" aria-label="Erupt the volcano. Hold to charge or drag to turn the island." title="Hold to erupt · Drag to turn">
+              <span class="hint" aria-hidden="true">Hold to erupt
+                <svg viewBox="0 0 82 49"><path d="M75 3C70 34 36 44 6 32M17 24 5 32 15 43"/></svg>
+              </span>
+            </button>
+            <button id="islander" data-play aria-label="Play Volcano Run with Kuromi" title="Run with Kuromi"></button>
+            <button id="sky-moon" data-light aria-label="Moonlight"></button>
+          </div>
+        </div>
+        <div class="intro">
+          <div class="hello">Hi, I’m
+            <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M8 23Q8 15 10 5M17 25Q22 17 30 11M22 33Q31 28 39 28"/></svg>
+          </div>
+          <h1>Yincan <em>Hong</em></h1>
+          <div class="traits"><span>AKA <b lang="zh-CN">小火山大王</b></span><svg><use href="#small-star"/></svg><span>INFJ</span><svg><use href="#small-star"/></svg><button id="zodiac" title="Find my stars" aria-label="Scorpio — find the constellation above my island">Scorpio</button></div>
+          <p>I’m a first-year <strong>Applied Statistics</strong> student at Guangdong University of Technology.</p>
+          <p>I’ll always stop to look at the moon.</p>
+          <div class="hero-links">
+            <button class="start-run" data-play><svg class="icon"><use href="#controller"/></svg>Play Volcano Run</button>
+            <a class="jump-link" href="#education">Education <svg class="icon"><use href="#arrow"/></svg></a>
+          </div>
+        </div>
+        <section id="game" aria-label="Kuromi’s Volcano Run" role="region" tabindex="-1" hidden>
+          <div class="game-bar">
+            <button data-exit aria-label="Return to homepage"><svg class="icon"><use href="#arrow"/></svg>Home</button>
+            <div class="settings">
+              <button class="audio-switch" data-audio aria-label="Enable sound" aria-pressed="false"><span></span><span></span><span></span><span></span><span></span></button>
+              <button id="pause" aria-label="Pause game"><svg class="icon"><use href="#pause-icon"/></svg></button>
+              <button id="restart" aria-label="Restart game"><svg class="icon"><use href="#reload"/></svg></button>
+            </div>
+          </div>
+          <div class="game-hud">
+            <span id="lives"><svg class="icon"><use href="#heart"/></svg><svg class="icon"><use href="#heart"/></svg><svg class="icon"><use href="#heart"/></svg></span>
+            <div class="progress"><span></span></div>
+            <span id="cakes"><svg class="icon"><use href="#cake"/></svg><b></b></span>
+          </div>
+          <span class="game-note" role="status" hidden></span>
+          <div class="game-cover" hidden><h2></h2><p></p><button class="start-run" id="start">Resume</button><button id="prize-print" hidden>See my finish in Plog <svg class="icon"><use href="#arrow"/></svg></button></div>
+          <div class="key-guide"><span><kbd>←</kbd> <kbd>→</kbd> Move</span><span><kbd>Space</kbd> Double jump</span><span><kbd>P</kbd> Pause</span></div>
+          <div class="touch">
+            <button data-key="left" aria-label="Move left"><svg class="icon"><use href="#arrow"/></svg></button>
+            <button data-key="right" aria-label="Move right"><svg class="icon"><use href="#arrow"/></svg></button>
+            <button data-key="jump">Jump <svg class="icon"><use href="#arrow"/></svg></button>
+          </div>
+        </section>
+      </section>
+
+      <section class="education frame" id="education">
+        <div class="print">
+          <figure><img src="images/seaside.webp" alt="A sailboat seen from a grassy headland"><figcaption>Somewhere by the sea
+            <svg viewBox="0 0 48 41" aria-hidden="true"><path d="M27 39C14 28-4 10 8 7Q19 4 23 19C34-8 48 3 39 20L26 39"/></svg>
+          </figcaption></figure>
+          <img class="flower" src="images/cosmos.webp" alt="">
+        </div>
+        <div class="schools">
+          <h2>Education<svg><use href="#small-star"/></svg></h2>
+          <section>
+            <span>University · First year</span>
+            <h3>Guangdong University of Technology</h3>
+            <p>Applied Statistics</p>
+          </section>
+          <section>
+            <span>High school</span>
+            <h3>Zhanjiang No. 1 High School</h3>
+            <p class="scribble" lang="zh-CN">蘸酱鸭爪 <span>yammyyammy</span></p>
+          </section>
+          <a class="next-link" href="#hobbies">My hobbies <svg class="icon"><use href="#arrow"/></svg></a>
+        </div>
+      </section>
+    </article>
+
+    <article class="page hobbies" data-page="hobbies" hidden>
+      <h1>In my <em>orbit</em></h1>
+      <div class="carousel" aria-label="Hobby carousel" aria-roledescription="carousel" role="group">
+        <div class="charm-rings" aria-hidden="true"></div>
+        <div id="charms"></div>
+      </div>
+      <div class="hobby-controls">
+        <button class="circle prev" data-turn="-1" aria-label="Previous hobby"><svg class="icon"><use href="#arrow"/></svg></button>
+        <div class="hobby-copy" aria-live="polite" aria-atomic="true"><h2></h2><p></p></div>
+        <button class="circle" data-turn="1" aria-label="Next hobby"><svg class="icon"><use href="#arrow"/></svg></button>
+      </div>
+      <div class="positions" aria-label="Choose a hobby"></div>
+      <a href="#plog" class="next-link">See it in my plog <svg class="icon"><use href="#arrow"/></svg></a>
+    </article>
+
+    <article class="page plog" data-page="plog" hidden>
+      <div class="shelf-head frame">
+        <div><h1>Plog<em>.</em></h1><p>Little things I’d pause the day for.</p></div>
+        <div class="view-options">
+          <button data-view="flow" aria-label="Film view" aria-pressed="true"><svg class="icon"><use href="#ribbon"/></svg></button>
+          <button data-view="grid" aria-label="Grid view" aria-pressed="false"><svg class="icon"><use href="#grid"/></svg></button>
+        </div>
+      </div>
+      <div class="photo-window"><div class="photographs"></div></div>
+      <div class="film-controls">
+        <button class="circle prev" data-film="-1" aria-label="Previous image"><svg class="icon"><use href="#arrow"/></svg></button>
+        <output class="counter"></output>
+        <button class="circle" data-film="1" aria-label="Next image"><svg class="icon"><use href="#arrow"/></svg></button>
+      </div>
+      <span class="disclosure">A collection of imagined photographs</span>
+    </article>
+  </main>
+  <footer class="frame">
+    <a href="#about">Yincan Hong <svg><use href="#small-star"/></svg></a>
+    <button id="light-switch" data-light><svg class="icon"><use href="#moon"/></svg><span>Moonlight</span></button>
+    <button id="top">Back to top <svg class="icon"><use href="#arrow"/></svg></button>
+  </footer>
+
+  <dialog id="viewer" aria-labelledby="caption">
+    <button data-close class="circle" aria-label="Close photograph"><svg class="icon"><use href="#cross"/></svg></button>
+    <div class="print-photo" role="img"></div>
+    <div class="caption-row">
+      <button class="circle prev" data-film="-1" aria-label="Previous image"><svg class="icon"><use href="#arrow"/></svg></button>
+      <div aria-live="polite"><h2 id="caption"></h2><p></p></div>
+      <button class="circle" data-film="1" aria-label="Next image"><svg class="icon"><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
+</body>
+</html>
