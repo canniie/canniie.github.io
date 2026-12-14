@@ -17,6 +17,14 @@ Choose **Yincan** or **[Guests](index.html#plog/guests)**, select **New post**, 
 - Each post can contain up to 20 MB. The picker accepts clips up to 15 seconds. The site renders still photos at up to 3840 pixels on the long side. Original animations and videos may retain location metadata.
 - [plog.js](js/plog.js) prepares the cover and connects to the upload service. The local preview uses only its loopback server, with a separate database. Opening the static checkout alone doesn't connect to the public album.
 
+## Hearts and comments
+
+Both albums use the same interaction controls. Tap a heart to add or remove your like. The count belongs to the print. The browser saves a random identifier so it can recognize its heart and guest avatar on the next visit.
+
+Select the comment bubble or open a print to join its conversation. Choose **Guest** or **Yincan** and enter the corresponding password before sending. The viewer forgets the verification when you close it, switch identities or select **Lock**. Guest comments from this browser appear on the right when using the guest identity. Other guests sharing the password remain separate. Yincan can remove comments from either album. A guest can remove their own messages.
+
+The [conversation code](js/conversation.js) reads counts with the album and opens one thread at a time. The ten original IDs, the portrait and each uploaded post have separate threads. Local game finish prints share a Volcano Run conversation. The game capture stays on the device.
+
 ## Volcano Run
 
 Select Kuromi on her ledge or **Play Volcano Run**. The camera shifts and the course rises out of the water. The first movement starts the run.
@@ -31,14 +39,14 @@ The first tap starts the music, tide and effects. The waveform button on the hom
 
 ## Edit the site
 
-- [index.html](index.html) contains the biography, schools and inline avatar. [style.css](style.css), [plog.css](plog.css) and [game.css](game.css) handle the layout, typography and controls.
-- [album.js](js/album.js) contains the hobbies and 10 prints. The last number on each hobby picks a photo, starting at zero. To use a personal photo, add the file in [images](images) and replace the corresponding entry in the pictures list with a title, caption, alternative text and file path. Update its matching thumbnail in the thumbs list if it has one.
+- [index.html](index.html) contains the biography, schools and inline avatar. [style.css](style.css), [plog.css](plog.css), [conversation.css](conversation.css) and [game.css](game.css) handle the layout, typography and controls.
+- [album.js](js/album.js) contains the hobbies, a portrait and 10 original prints. Keep the original IDs stable when changing the order of the photographs. The last number on each hobby picks a photo, starting at zero. To use a personal photo, add the file in [images](images) and replace the corresponding entry in the pictures list with a title, caption, alternative text, file path and optional thumbnail path.
 
 ```js
 ['An evening walk', 'Just before the tide turned.', 'Moon over the pier', 'images/walk.jpg'],
 ```
 
-The viewer preserves each photograph’s aspect ratio. The [photography series](index.html#plog/photography) starts with three personal photos followed by a concert still. The other six entries are illustrations.
+The viewer preserves each photograph’s aspect ratio. The [photography series](index.html#plog/photography) starts with three personal photos followed by a concert still. Two café photos show [iced matcha](index.html#plog/matcha) and [a slice of cake with blueberries](index.html#plog/cake). The remaining four entries are illustrations.
 
 The [KUN figurine](images/kun.webp) is a new cartoon with a light sign, made with Imagegen using the concert still and a facial reference from [Cai Xukun in 2018](https://commons.wikimedia.org/wiki/File:Cai_Xukun_in_2018.jpg) by Rosethron丨蔡徐坤, cropped by Masdggg, licensed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/).
 

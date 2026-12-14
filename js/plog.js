@@ -157,7 +157,7 @@ const Plog = (() => {
     });
   }
 
-  function create(changed){
+  function create(changed,conversation){
     const dialog=$('#composer'),form=$('#post-form'),submit=form.querySelector('[type=submit]');
     const password=$('#post-password'),pick=$('#media-file'),pair=$('#motion-file');
     const preview=$('#post-preview'),error=$('#post-error'),status=$('#plog-status');
@@ -180,10 +180,11 @@ const Plog = (() => {
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),15000);
       try{
-        const res=await fetch(API+'posts',{cache:'no-store',credentials:'omit',signal:controller.signal});
-        const {posts}=await res.json();
+        const res=await fetch(API+'posts',{cache:'no-store',credentials:'omit',signal:controller.signal,headers:conversation.headers()});
+        const {posts,counts,badge}=await res.json();
         requireThat(res.ok&&Array.isArray(posts),messages.storage);
         if(id!==syncId)return;
+        conversation.sync(counts,badge);
         const all=posts.map(entry);
         // Posts are immutable. An unchanged list needs no new DOM or decodes.
         let refresh=false;
@@ -310,5 +311,5 @@ const Plog = (() => {
     };
     return {stored,load,compose};
   }
-  return {create};
+  return {create,API,keyFor,messages};
 })();
