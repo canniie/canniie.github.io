@@ -1,0 +1,3 @@
+[functions.plog]
+# Public reads and hearts. The function verifies the role key on every protected write.
+verify_jwt = false
