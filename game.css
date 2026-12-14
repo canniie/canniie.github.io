@@ -11,6 +11,7 @@ body.in-game{overflow:hidden;overscroll-behavior:none}
 #game .settings{gap:9px}
 #game button,.game-hud,.key-guide{background:#fff6e7e0;box-shadow:0 4px 14px #52234621,inset 0 1px 1px #ffffffe3;backdrop-filter:blur(12px);border:1px solid #6d394330;border-radius:35px;pointer-events:auto}
 #game button{min-width:46px;height:46px;gap:9px;font-weight:600;transition:background .3s,scale .2s}
+#game .audio-switch{gap:2px;min-width:44px}
 #game button:hover{background:#fff9ee}
 #game button:active,#game button.pressed{scale:.95;background:#ffd9bb}
 #game button:disabled{opacity:.52;cursor:default}

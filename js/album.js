@@ -1,27 +1,29 @@
-// The six objects share one transparent artwork. The journal is a contact sheet.
-// Coordinates point into these two sheets, counted from the top left.
+// Each hobby points to its first print. Standalone photographs keep their
+// full compositions in the viewer. The illustrations share a contact sheet.
 const Journal = (() => {
-  // The last number pairs each object with a print in the plog.
+  const concertIndex = 3;
   const interests = [
-    ['Photography', 'I love the things a camera notices. Light on a wall, or a tiny sail in all that blue.', 2, 0, 6],
-    ['Dancing', 'The best part of learning a routine is the moment I stop counting and just dance.', 0, 0, 4],
-    ['Scenery', 'Window seat, please. I could spend the entire trip watching the view change.', 2, 1, 0],
-    ['Little cakes', 'Small cakes leave room for a second flavor. I save the strawberry for last.', 0, 1, 3],
-    ['Badminton', 'My favorite sound on the court is the steady rhythm of a long rally.', 1, 0, 5],
-    ['Matcha', 'Lattes, ice cream, cookies, cake… if there’s matcha in it, I want a bite.', 1, 1, 1]
+    ['Photography', 'Sometimes I point my camera at a window. I love how the rain turns everything behind it into a watercolor.', 2, 0, 0],
+    ['Dancing', 'The best part of learning a routine is the moment I stop counting and just dance.', 0, 0, 7],
+    ['Scenery', 'Window seat, please. I could spend the entire trip watching the view change.', 2, 1, 4],
+    ['Little cakes', 'Small cakes leave room for a second flavor. I save the strawberry for last.', 0, 1, 6],
+    ['Badminton', 'My favorite sound on the court is the steady rhythm of a long rally.', 1, 0, 8],
+    ['Matcha', 'Lattes, ice cream, cookies, cake… if there’s matcha in it, I want a bite.', 1, 1, 5],
+    ['Cai Xukun', 'One song by 蔡徐坤 is never just one song. I always hit replay.', 'images/kun.webp', null, concertIndex]
   ];
   const pictures = [
+    ['Behind the lens', 'The smiley face comes along for every shot.', 'A black camera on a strap below a little smiley face', 'images/camera.jpg'],
+    ['Rain in focus', 'I focused on the drops and let the petals go soft.', 'A pale pink flower behind rain-speckled glass', 'images/rain-flower.jpg'],
+    ['Watercolors', 'A wash of coral and blue, painted by the rain.', 'Coral, lavender and blue light diffused by a wet window', 'images/rain-pastel.jpg'],
+    ['KUN', 'Cai Xukun on stage. I love this moment in black and white.', 'Cai Xukun singing on a concert screen beside the letters KUN', 'images/kun-live.jpg'],
     ['A piece of blue', 'One little sail, a whole lot of sea.', 'Sailboat, wildflowers and a blue sea', null],
     ['Matcha hour', 'Before the first stir.', 'Iced matcha and milk in a sunbeam', 0, 0],
-    ['Window seat', 'The long way home, along the coast.', 'A train by the sea', 1, 0],
     ['Saved for last', 'The strawberry, of course.', 'Strawberry shortcake', 2, 0],
     ['On tiptoe', 'Light dancing before anyone else arrives.', 'Slippers in a sunlit dance studio', 0, 2],
     ['One more rally', 'A pause between games.', 'Racket and shuttlecock on a blue court', 1, 2],
-    ['Off duty', 'A rare moment on the other side of the lens.', 'A silver film camera', 1, 1],
-    ['Facing the sun', 'The view from down in the grass.', 'White flowers against the sky', 2, 2],
-    ['Day’s end', 'A little bit of pink before the blue.', 'Coastal sunset in shades of rose', 2, 1],
     ['Look up', 'If I could keep just one light on, it would be this one.', 'Moon above rose-tinted clouds', 0, 1]
   ];
+  const kunIndex = interests.findIndex(item => item[4] === concertIndex);
 
   const $ = q => document.querySelector(q);
   const $$ = q => [...document.querySelectorAll(q)];
@@ -104,7 +106,12 @@ const Journal = (() => {
       item.className = 'charm';
       item.setAttribute('aria-label', title);
       item.title = title;
-      gem.style.backgroundPosition = (x * 50) + '% ' + (y * 100) + '%';
+      if (typeof x === 'string') {
+        gem.className = 'portrait';
+        gem.style.backgroundImage = 'url(' + JSON.stringify(x) + ')';
+      } else {
+        gem.style.backgroundPosition = (x * 50) + '% ' + (y * 100) + '%';
+      }
       gem.style.animationDelay = -i * .86 + 's';
       item.append(gem);
       item.onclick = () => {
@@ -141,10 +148,11 @@ const Journal = (() => {
       const copy = $('.hobby-copy');
       charms.forEach((charm, index) => {
         const name = interests[index][0];
-        charm.title = index === i ? 'See ' + name.toLowerCase() + ' in my plog' : name;
+        charm.title = index === i ? 'See ' + name + ' in my plog' : name;
         charm.setAttribute('aria-label',charm.title);
         charm.setAttribute('aria-pressed', index === i);
       });
+      toPlog.setAttribute('href', i === kunIndex ? '#plog/kun' : i === 0 ? '#plog/photography' : '#plog');
       copy.querySelector('h2').textContent = title;
       copy.querySelector('p').textContent = note;
       dots.forEach((dot,index)=>dot.setAttribute('aria-pressed',i === index));
@@ -161,7 +169,9 @@ const Journal = (() => {
       const individual = typeof x === 'string';
       el.classList.toggle('seaside', x === null);
       el.style.backgroundImage = individual ? 'url(' + JSON.stringify(x) + ')' : '';
-      el.style.backgroundSize = individual ? 'cover' : '';
+      const concert = item === pictures[concertIndex];
+      el.classList.toggle('concert', concert);
+      el.style.backgroundSize = individual ? (concert ? 'contain' : 'cover') : '';
       el.style.backgroundPosition = individual || x === null ? 'center' : x*50+'% '+y*50+'%';
     }
     function addPrint(item,i){
@@ -213,6 +223,10 @@ const Journal = (() => {
     }
     function updateCounter(n){
       $('.counter').textContent=String(n+1).padStart(2,'0')+'   /   '+pictures.length;
+      $('.disclosure').textContent = grid ? 'Photography, favorites and illustrations'
+        : n < concertIndex ? 'My photography · ' + (n+1) + ' of ' + concertIndex
+        : n === concertIndex ? 'On repeat · 蔡徐坤'
+        : n === finishIndex ? 'A souvenir from Volcano Run' : 'An illustrated journal entry';
     }
     const filmWheel=wheel(windowEl,pictures.length,spread,updateCounter,reduced);
     let lastWheel=0;
@@ -227,7 +241,15 @@ const Journal = (() => {
     function openPicture(n) {
       const i = openIndex = wrap(n,pictures.length);
       const target=$('#viewer .print-photo');
-      paintPhoto(target,pictures[i]);
+      const full=$('#viewer .original');
+      const [, ,alt,src]=pictures[i];
+      const single=typeof src==='string';
+      target.hidden=single;
+      full.hidden=!single;
+      if(single){
+        full.src=src;
+        full.alt=alt;
+      }else paintPhoto(target,pictures[i]);
       $('#caption').textContent=pictures[i][0];
       $('.caption-row p').textContent=pictures[i][1];
       if (!viewer.open) viewer.showModal();
@@ -244,6 +266,7 @@ const Journal = (() => {
       grid=b.dataset.view==='grid';
       windowEl.classList.toggle('grid',grid);
       $('.film-controls').hidden=grid;
+      updateCounter(filmWheel.selected);
       $$('.view-options button').forEach(s=>s.setAttribute('aria-pressed',s===b));
       if(grid)prints.forEach(el=>{el.removeAttribute('style'); el.tabIndex=0});
       else filmWheel.turnTo(filmWheel.selected,true);
@@ -263,10 +286,15 @@ const Journal = (() => {
       if (active==='plog') scrollFilm(d);
       e.preventDefault();
     });
-    function show(page){
+    function show(page,entry){
       active=page;
-      if(active==='hobbies')hobbyWheel.refresh();
+      if(active==='hobbies'){
+        if(entry==='kun')hobbyWheel.turnTo(kunIndex,true);
+        else hobbyWheel.refresh();
+      }
       if (active === 'plog') {
+        if(entry==='kun')pendingPrint=concertIndex;
+        if(entry==='photography')pendingPrint=0;
         if (pendingPrint === null) return filmWheel.refresh();
         const index = pendingPrint;
         pendingPrint = null;

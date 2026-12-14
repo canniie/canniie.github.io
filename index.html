@@ -7,8 +7,8 @@
   <meta name="description" content="Yincan Hong, first-year Applied Statistics student at Guangdong University of Technology. Meet me and Kuromi on my little volcanic island.">
   <title>Yincan Hong · About me</title>
   <link rel="icon" href="moon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="game.css?v=2">
   <script defer src="vendor/three.min.js"></script>
   <script defer src="js/studio.js"></script>
   <script defer src="js/island.js"></script>
@@ -18,8 +18,9 @@
   <script defer src="js/course.js"></script>
   <script defer src="js/paper.js"></script>
   <script defer src="js/volcano.js"></script>
-  <script defer src="js/album.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/album.js?v=2"></script>
+  <script defer src="js/audio.js?v=2"></script>
+  <script defer src="js/app.js?v=2"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -65,7 +66,7 @@
       <a href="#plog">Plog</a>
     </nav>
     <div class="tools">
-      <button id="sound" class="audio-switch" aria-pressed="false" aria-label="Enable ocean sounds" title="Enable ocean sounds"><span></span><span></span><span></span><span></span><span></span></button>
+      <button id="sound" class="audio-switch" aria-pressed="false" aria-label="Play music and effects" title="Play music and effects"><span></span><span></span><span></span><span></span><span></span></button>
       <button class="round" data-light aria-label="Moonlight"><svg class="icon"><use href="#moon"/></svg></button>
       <button class="round" data-play aria-label="Play Volcano Run" title="Play Volcano Run"><svg class="icon"><use href="#controller"/></svg></button>
     </div>
@@ -105,7 +106,7 @@
           <div class="game-bar">
             <button data-exit aria-label="Return to homepage"><svg class="icon"><use href="#arrow"/></svg>Home</button>
             <div class="settings">
-              <button class="audio-switch" data-audio aria-label="Enable sound" aria-pressed="false"><span></span><span></span><span></span><span></span><span></span></button>
+              <button class="audio-switch" data-audio aria-label="Play music and effects" aria-pressed="false"><span></span><span></span><span></span><span></span><span></span></button>
               <button id="pause" aria-label="Pause game"><svg class="icon"><use href="#pause-icon"/></svg></button>
               <button id="restart" aria-label="Restart game"><svg class="icon"><use href="#reload"/></svg></button>
             </div>
@@ -179,7 +180,7 @@
         <output class="counter"></output>
         <button class="circle" data-film="1" aria-label="Next image"><svg class="icon"><use href="#arrow"/></svg></button>
       </div>
-      <span class="disclosure">A collection of imagined photographs</span>
+      <span class="disclosure">My photography · 1 of 3</span>
     </article>
   </main>
   <footer class="frame">
@@ -191,6 +192,7 @@
   <dialog id="viewer" aria-labelledby="caption">
     <button data-close class="circle" aria-label="Close photograph"><svg class="icon"><use href="#cross"/></svg></button>
     <div class="print-photo" role="img"></div>
+    <img class="original" alt="" hidden>
     <div class="caption-row">
       <button class="circle prev" data-film="-1" aria-label="Previous image"><svg class="icon"><use href="#arrow"/></svg></button>
       <div aria-live="polite"><h2 id="caption"></h2><p></p></div>
