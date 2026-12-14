@@ -7,20 +7,24 @@
   <meta name="description" content="Yincan Hong, first-year Applied Statistics student at Guangdong University of Technology. Meet me and Kuromi on my little volcanic island.">
   <title>Yincan Hong · About me</title>
   <link rel="icon" href="moon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="stylesheet" href="game.css?v=2">
-  <script defer src="vendor/three.min.js"></script>
-  <script defer src="js/studio.js"></script>
-  <script defer src="js/island.js"></script>
-  <script defer src="js/kuromi.js"></script>
-  <script defer src="js/illustrations.js"></script>
-  <script defer src="js/game.js"></script>
-  <script defer src="js/course.js"></script>
-  <script defer src="js/paper.js"></script>
-  <script defer src="js/volcano.js"></script>
-  <script defer src="js/album.js?v=2"></script>
+  <link rel="stylesheet" href="plog.css?v=3">
+  <template id="island-code">
+    <script defer src="vendor/three.min.js"></script>
+    <script defer src="js/studio.js?v=3"></script>
+    <script defer src="js/island.js"></script>
+    <script defer src="js/kuromi.js"></script>
+    <script defer src="js/illustrations.js?v=3"></script>
+    <script defer src="js/course.js"></script>
+    <script defer src="js/paper.js"></script>
+  </template>
+  <script defer src="js/game.js?v=3"></script>
+  <script defer src="js/volcano.js?v=3"></script>
+  <script defer src="js/plog.js?v=3"></script>
+  <script defer src="js/album.js?v=3"></script>
   <script defer src="js/audio.js?v=2"></script>
-  <script defer src="js/app.js?v=2"></script>
+  <script defer src="js/app.js?v=3"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -129,10 +133,10 @@
 
       <section class="education frame" id="education">
         <div class="print">
-          <figure><img src="images/seaside.webp" alt="A sailboat seen from a grassy headland"><figcaption>Somewhere by the sea
+          <figure><img decoding="async" data-src="images/seaside-thumb.webp" alt="A sailboat seen from a grassy headland"><figcaption>Somewhere by the sea
             <svg viewBox="0 0 48 41" aria-hidden="true"><path d="M27 39C14 28-4 10 8 7Q19 4 23 19C34-8 48 3 39 20L26 39"/></svg>
           </figcaption></figure>
-          <img class="flower" src="images/cosmos.webp" alt="">
+          <img class="flower" decoding="async" data-src="images/cosmos-thumb.webp" alt="">
         </div>
         <div class="schools">
           <h2>Education<svg><use href="#small-star"/></svg></h2>
@@ -168,13 +172,35 @@
 
     <article class="page plog" data-page="plog" hidden>
       <div class="shelf-head frame">
-        <div><h1>Plog<em>.</em></h1><p>Little things I’d pause the day for.</p></div>
-        <div class="view-options">
-          <button data-view="flow" aria-label="Film view" aria-pressed="true"><svg class="icon"><use href="#ribbon"/></svg></button>
-          <button data-view="grid" aria-label="Grid view" aria-pressed="false"><svg class="icon"><use href="#grid"/></svg></button>
+        <div class="plog-title"><h1>Plog<em>.</em></h1><p>Little things I’d pause the day for.</p></div>
+        <div class="stacks" role="group" aria-label="Choose an album">
+          <a class="stack" data-stack="owner" href="#plog" aria-current="page">
+            <span class="mini-stack" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Yincan<small></small></span>
+          </a>
+          <a class="stack" data-stack="guest" href="#plog/guests">
+            <span class="mini-stack" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Guests<small></small></span>
+          </a>
+        </div>
+        <div class="plog-actions">
+          <div class="view-options">
+            <button data-view="flow" aria-label="Film view" aria-pressed="true"><svg class="icon"><use href="#ribbon"/></svg></button>
+            <button data-view="grid" aria-label="Grid view" aria-pressed="false"><svg class="icon"><use href="#grid"/></svg></button>
+          </div>
+          <button class="new-post" data-compose><svg class="icon" aria-hidden="true"><path d="M10.5 3v15M3 10.5h15"/></svg>New post</button>
         </div>
       </div>
+      <div id="plog-status" aria-live="polite" hidden><span></span> <button id="refresh-posts" hidden>Try again</button></div>
       <div class="photo-window"><div class="photographs"></div></div>
+      <div class="empty-stack" hidden>
+        <div class="blank-print" aria-hidden="true"><svg viewBox="0 0 160 116">
+          <path d="M13 91 53 51 80 76 103 57 145 95M11 93 Q76 103 147 94"/>
+          <circle cx="85" cy="38" r="11"/><path d="m118 12 2 8 9 2-9 2-2 8-2-8-8-2 8-2z"/>
+        </svg></div>
+        <h2>One from you?</h2><p>Leave a little piece of your day on the island.</p>
+        <button class="new-post" data-compose>Add a guest photo</button>
+      </div>
       <div class="film-controls">
         <button class="circle prev" data-film="-1" aria-label="Previous image"><svg class="icon"><use href="#arrow"/></svg></button>
         <output class="counter"></output>
@@ -192,12 +218,57 @@
   <dialog id="viewer" aria-labelledby="caption">
     <button data-close class="circle" aria-label="Close photograph"><svg class="icon"><use href="#cross"/></svg></button>
     <div class="print-photo" role="img"></div>
-    <img class="original" alt="" hidden>
+    <img decoding="async" class="original" alt="" hidden>
+    <div class="live-frame" hidden>
+      <video playsinline muted preload="none"></video>
+      <button class="play-live" type="button" aria-label="Play Live Photo">Live</button>
+      <p role="status" hidden></p>
+    </div>
     <div class="caption-row">
       <button class="circle prev" data-film="-1" aria-label="Previous image"><svg class="icon"><use href="#arrow"/></svg></button>
       <div aria-live="polite"><h2 id="caption"></h2><p></p></div>
       <button class="circle" data-film="1" aria-label="Next image"><svg class="icon"><use href="#arrow"/></svg></button>
     </div>
+    <div class="post-credit" hidden><span></span><button type="button" id="remove-post">Remove</button></div>
+  </dialog>
+
+  <dialog id="composer" aria-labelledby="composer-title">
+    <button class="circle" data-close aria-label="Close form" type="button"><svg class="icon"><use href="#cross"/></svg></button>
+    <h2 id="composer-title">New <em>post</em></h2>
+    <form id="post-form" method="dialog" autocomplete="off">
+      <div id="new-fields">
+        <div class="pick-stack" role="group" aria-label="Post to">
+          <button type="button" data-destination="owner" aria-pressed="true">Yincan</button>
+          <button type="button" data-destination="guest" aria-pressed="false">Guests</button>
+        </div>
+        <input type="file" id="media-file" accept="image/*,video/mp4,video/quicktime,video/webm,.heic,.heif,.mov,.m4v" multiple hidden>
+        <input type="file" id="motion-file" accept="video/mp4,video/quicktime,video/webm,.mov,.m4v" hidden>
+        <button class="uploader" type="button" id="choose-media">
+          <span class="choose-label">
+            <svg viewBox="0 0 44 40" aria-hidden="true"><rect x="3" y="6" width="34" height="29" rx="5"/><path d="m4 30 10-11 8 8 5-5 9 10M34 6h9M38.5 1.5v9"/><circle cx="24" cy="14" r="3"/></svg>
+            <strong>Photo, GIF or Live Photo</strong>
+            <span>Choose a file · Up to 20 MB</span>
+          </span>
+          <img id="post-preview" alt="Preview" hidden>
+          <span id="replace-media" hidden>Change</span>
+        </button>
+        <div class="live-options">
+          <button id="pair-motion" type="button">+ Pair a motion clip</button>
+          <span id="media-kind" role="status"></span>
+        </div>
+        <details class="live-help"><summary>How to share a Live Photo</summary>
+          <p>On iPhone, open the Live Photo in Photos, tap More and choose <strong>Save as Video</strong>. Select the video here, or pair a still with its clip. A still alone won’t move.</p>
+          <p>Motion Photos with an embedded MP4 can be selected directly. Clips can be up to 15 seconds.</p>
+        </details>
+        <label class="field" id="guest-name" hidden>Your name <small>Optional</small><input type="text" name="byline" maxlength="32" placeholder="Guest"></label>
+        <label class="field">Caption <small>Optional</small><textarea rows="2" name="caption" maxlength="240" placeholder="A little note about this moment…"></textarea></label>
+      </div>
+      <p class="remove-note" hidden>This post will be removed from the public album. Only Yincan can remove posts.</p>
+      <label class="field"><span id="pass-label">Yincan’s password</span><input id="post-password" required name="pass" type="password" maxlength="128" autocomplete="off"></label>
+      <p id="post-error" role="alert" hidden></p>
+      <p class="public-note">Posts are public. Check your photo and location details before sharing.</p>
+      <button type="submit" class="new-post">Publish photo</button>
+    </form>
   </dialog>
 </body>
 </html>

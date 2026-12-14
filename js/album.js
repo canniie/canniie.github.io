@@ -9,7 +9,7 @@ const Journal = (() => {
     ['Little cakes', 'Small cakes leave room for a second flavor. I save the strawberry for last.', 0, 1, 6],
     ['Badminton', 'My favorite sound on the court is the steady rhythm of a long rally.', 1, 0, 8],
     ['Matcha', 'Lattes, ice cream, cookies, cake… if there’s matcha in it, I want a bite.', 1, 1, 5],
-    ['Cai Xukun', 'One song by 蔡徐坤 is never just one song. I always hit replay.', 'images/kun.webp', null, concertIndex]
+    ['Cai Xukun', 'One song by 蔡徐坤 is never just one song. I always hit replay.', 'images/kun-thumb.webp', null, concertIndex]
   ];
   const pictures = [
     ['Behind the lens', 'The smiley face comes along for every shot.', 'A black camera on a strap below a little smiley face', 'images/camera.jpg'],
@@ -92,7 +92,7 @@ const Journal = (() => {
   }
 
   function create({sound, reduced, storage}) {
-    const charms = [], dots = [], prints = [];
+    const charms = [], dots = [], prints = new Map();
     const stage = $('.carousel'), windowEl = $('.photo-window'), viewer = $('#viewer');
     let active, grid = false, openIndex = 0, pendingPrint = null;
     const toPlog = $('.hobbies .next-link');
@@ -163,127 +163,241 @@ const Journal = (() => {
     $$('[data-turn]').forEach(b=>b.onclick=()=>hobbyWheel.step(Number(b.dataset.turn)));
     hobbyWheel.turnTo(0,true);
 
-    function paintPhoto(el,item) {
-      const [, , label,x,y] = item;
-      el.setAttribute('aria-label',label);
-      const individual = typeof x === 'string';
-      el.classList.toggle('seaside', x === null);
-      el.style.backgroundImage = individual ? 'url(' + JSON.stringify(x) + ')' : '';
-      const concert = item === pictures[concertIndex];
-      el.classList.toggle('concert', concert);
-      el.style.backgroundSize = individual ? (concert ? 'contain' : 'cover') : '';
-      el.style.backgroundPosition = individual || x === null ? 'center' : x*50+'% '+y*50+'%';
-    }
-    function addPrint(item,i){
-      const print = document.createElement('button');
-      const image = document.createElement('span'), name = document.createElement('span');
-      print.className = 'enlargement';
-      image.className = 'print-photo';
-      image.setAttribute('role','img');
-      paintPhoto(image,item);
-      name.textContent = item[0];
-      print.append(image,name);
-      print.onclick = () => openPicture(i);
-      print.onfocus = () => {
-        if (!grid && print.matches(':focus-visible') && !viewer.open) filmWheel.turnTo(i);
-      };
-      $('.photographs').append(print);
-      prints.push(print);
-    }
-    const finishIndex=pictures.length;
-    const finishImage=storage.get('finish-photo');
-    const souvenir=src=>['Volcano Run','Kuromi brought a flag back to the island.','Kuromi at the finish line on Volcano Island',src];
-    if(finishImage && /^data:image\/(?:png|jpeg|webp);base64,/.test(finishImage))pictures.push(souvenir(finishImage));
-    pictures.forEach(addPrint);
+    // Stable IDs keep hobby links and the finish print attached to the
+    // same photo when a new upload arrives at the front of the stack.
+    const thumbs=['images/camera-thumb.webp','images/rain-flower-thumb.webp','images/rain-pastel-thumb.webp'];
+    const originals=pictures.map(([title,caption,alt,x,y],i)=>({
+      id:'local-'+i,title,caption,alt,x,y,thumb:thumbs[i],image:typeof x==='string'?x:null,
+      label:i<concertIndex?'My photography · '+(i+1)+' of '+concertIndex:
+        i===concertIndex?'On repeat · 蔡徐坤':'An illustrated journal entry'
+    }));
+    const souvenir=src=>({id:'finish',title:'Volcano Run',caption:'Kuromi brought a flag back to the island.',
+      alt:'Kuromi at the finish line on Volcano Island',image:src,label:'A souvenir from Volcano Run'});
+    const saved=storage.get('finish-photo');
+    if(saved&&/^data:image\/(?:png|jpeg|webp);base64,/.test(saved))originals.push(souvenir(saved));
+
+    let space='owner',cards=[],preserve=false,refreshOnClose=false;
+    const photos=$('.photographs'),empty=$('.empty-stack');
+    const cloud=Plog.create((target,id)=>{
+      if(!target&&active!=='plog')return;
+      if(!target&&viewer.open){refreshOnClose=true;return}
+      if(target){
+        history.replaceState(null,'',target==='guest'?'#plog/guests':'#plog');
+        space=target;preserve=true;
+        rebuild(id||cards[openIndex+1]?.id);
+        sound('shutter');
+      }else{
+        const keep=preserve||filmWheel.selected!==0;
+        rebuild(keep?cards[filmWheel.selected]?.id:null);
+      }
+    });
+    for(const button of $$('[data-compose]'))button.onclick=()=>cloud.compose(space);
     function finish(src) {
       storage.set('finish-photo',src);
-      pictures[finishIndex]=souvenir(src);
-      if (prints.length === finishIndex) {
-        addPrint(pictures[finishIndex],finishIndex);
-        filmWheel.setLength(pictures.length);
-      } else paintPhoto(prints[finishIndex].firstChild,pictures[finishIndex]);
-      filmWheel.turnTo(finishIndex,true);
-      pendingPrint=finishIndex;
+      originals[pictures.length]=souvenir(src);
+      pendingPrint=pictures.length;
+      updateStacks();
+    }
+    function paintPhoto(el,item) {
+      el.setAttribute('aria-label',item.alt);
+      const url=item.thumb||item.image;
+      const concert=item===originals[concertIndex];
+      el.classList.toggle('concert',concert);
+      el.classList.toggle('seaside',item.x===null);
+      el.style.backgroundImage=url?'url('+JSON.stringify(url)+')':'';
+      el.style.backgroundSize=url?(concert?'contain':'cover'):'';
+      el.style.backgroundPosition=url||item.x===null?'center':item.x*50+'% '+item.y*50+'%';
+    }
+    function updateStacks(){
+      for(const tab of $$('[data-stack]')){
+        const key=tab.dataset.stack;
+        const group=key==='owner'?[...cloud.stored.owner,...originals]:cloud.stored.guest;
+        if(key===space)tab.setAttribute('aria-current','page');
+        else tab.removeAttribute('aria-current');
+        tab.querySelector('small').textContent=group.length+(group.length===1?' post':' posts');
+        [...tab.querySelectorAll('i')].reverse().forEach((layer,i)=>{
+          const item=group[i],url=item?.thumb||item?.image;
+          layer.style.backgroundImage=url?'url('+JSON.stringify(url)+')':'';
+          layer.classList.toggle('vacant',!item);
+        });
+      }
+    }
+    function addPrint(item,i){
+      const print=document.createElement('button');
+      const image=document.createElement(item.thumb?'img':'span'),name=document.createElement('span');
+      print.className='enlargement';
+      print.tabIndex=grid?0:-1;
+      image.className='print-photo';
+      if(item.thumb){
+        image.loading='lazy';image.decoding='async';image.alt=item.alt;image.draggable=false;
+        image.src=item.thumb;
+      }else{
+        image.setAttribute('role','img');
+        paintPhoto(image,item);
+      }
+      name.textContent=item.title;
+      print.append(image,name);
+      if(item.kind==='live'||item.kind==='gif'){
+        const badge=document.createElement('small');badge.className='media-badge';
+        badge.textContent=item.kind==='live'?'Live':'GIF';image.after(badge);
+      }
+      print.onclick=()=>openPicture(i);
+      print.onfocus=()=>{
+        if(!grid&&print.matches(':focus-visible')&&!viewer.open)filmWheel.turnTo(i);
+      };
+      photos.append(print);
+      prints.set(i,print);
+    }
+    function rebuild(id,animate=false){
+      updateStacks();
+      cards=space==='owner'?[...cloud.stored.owner,...originals]:[...cloud.stored.guest];
+      const blank=!cards.length;
+      empty.hidden=!blank;
+      windowEl.hidden=blank;
+      $('.view-options').hidden=blank;
+      $('.film-controls').hidden=blank||grid;
+      for(const b of $$('[data-film]'))b.disabled=cards.length<2;
+      $('.disclosure').hidden=blank;
+      photos.replaceChildren();prints.clear();
+      if(grid||cards.length<=12)cards.forEach(addPrint);
+      filmWheel.setLength(Math.max(1,cards.length));
+      filmWheel.turnTo(Math.max(0,cards.findIndex(p=>p.id===id)),true);
+      if(animate&&!reduced){
+        (blank?empty:photos).animate([{opacity:.25,transform:'translateY(10px) rotate(-1.4deg)'},{opacity:1,transform:'none'}],{duration:430,easing:'ease-out'});
+      }
     }
     function spread(pos,selected) {
-      if (grid) return;
+      if(active!=='plog'||grid||!cards.length)return;
+      // Keep just the current photo and its neighbors in the film strip.
+      if(cards.length>12){
+        const center=Math.round(pos);
+        for(const [i,el] of prints){
+          if(Math.abs(distance(i-center,cards.length))>4){el.remove();prints.delete(i)}
+        }
+        for(let d=-4;d<=4;d++){
+          const i=wrap(center+d,cards.length);
+          if(!prints.has(i))addPrint(cards[i],i);
+        }
+      }
       const narrow=innerWidth<690;
-      const width=prints[0].offsetWidth;
+      const width=photos.firstElementChild.offsetWidth;
       prints.forEach((el,i)=>{
-        const d=distance(i-pos,pictures.length),k=Math.abs(d);
+        const d=distance(i-pos,cards.length),k=Math.abs(d);
         const a=Math.min(k,2.5);
-        const y=width*.12*Math.sin(d*.97) + width*.031*Math.cos(d*1.82);
-        const x=d * width * (narrow?1.045:1.04-.03*a);
+        const y=width*.12*Math.sin(d*.97)+width*.031*Math.cos(d*1.82);
+        const x=d*width*(narrow?1.045:1.04-.03*a);
         const turn=5.7*Math.cos(d*1.27)-4.7;
         el.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) rotate('+turn+'deg) scale('+(1-.048*a)+')';
-        el.style.visibility=k > 3.35?'hidden':'visible';
+        el.style.visibility=k>3.35?'hidden':'visible';
         el.style.zIndex=12-Math.round(k*3);
         el.tabIndex=i===selected?0:-1;
       });
     }
     function updateCounter(n){
-      $('.counter').textContent=String(n+1).padStart(2,'0')+'   /   '+pictures.length;
-      $('.disclosure').textContent = grid ? 'Photography, favorites and illustrations'
-        : n < concertIndex ? 'My photography · ' + (n+1) + ' of ' + concertIndex
-        : n === concertIndex ? 'On repeat · 蔡徐坤'
-        : n === finishIndex ? 'A souvenir from Volcano Run' : 'An illustrated journal entry';
+      const item=cards[n];
+      $('.counter').textContent=String(n+1).padStart(2,'0')+'   /   '+cards.length;
+      $('.disclosure').textContent=grid?(space==='guest'?'Notes from visitors':'Photography, favorites and illustrations'):item?.credit||item?.label||'';
     }
-    const filmWheel=wheel(windowEl,pictures.length,spread,updateCounter,reduced);
+    const filmWheel=wheel(windowEl,1,spread,updateCounter,reduced);
     let lastWheel=0;
     windowEl.addEventListener('wheel',e=>{
-      if (grid || Math.abs(e.deltaX) < Math.abs(e.deltaY) || Math.abs(e.deltaX) < 2) return;
+      if(grid||cards.length<2||Math.abs(e.deltaX)<Math.abs(e.deltaY)||Math.abs(e.deltaX)<2)return;
       e.preventDefault();
-      if (performance.now()-lastWheel>340) {
-        lastWheel=performance.now();filmWheel.step(Math.sign(e.deltaX));
+      if(performance.now()-lastWheel>340){
+        lastWheel=performance.now();filmWheel.step(Math.sign(e.deltaX));sound('tap');
       }
     },{passive:false});
-    filmWheel.turnTo(0,true);
+
+    const live=$('.live-frame'),video=live.querySelector('video'),play=$('.play-live');
+    const playError=live.querySelector('p');
+    function stopClip(){
+      if(!video.hasAttribute('src'))return;
+      video.controls=false;video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();
+    }
+    function endClip(){
+      play.hidden=false;
+      video.controls=false;
+      video.load();
+    }
+    function playClip(){
+      if(!video.paused)return;
+      play.hidden=true;
+      video.controls=true;
+      video.play().catch(e=>{
+        if(e.name==='AbortError')return;
+        play.hidden=false;
+        playError.hidden=false;
+        playError.textContent='Your browser can’t play this motion clip.';
+      });
+    }
+    play.onclick=playClip;
+    video.addEventListener('click',()=>{if(!video.controls)playClip()});
+    video.addEventListener('ended',endClip);
+    viewer.addEventListener('close',()=>{
+      if(viewer.open)return;
+      stopClip();
+      $('#viewer .original').removeAttribute('src');
+      if(refreshOnClose){refreshOnClose=false;if(active==='plog')rebuild(cards[openIndex]?.id)}
+    });
+    $('#remove-post').onclick=()=>cloud.compose('owner',cards[openIndex]);
     function openPicture(n) {
-      const i = openIndex = wrap(n,pictures.length);
-      const target=$('#viewer .print-photo');
-      const full=$('#viewer .original');
-      const [, ,alt,src]=pictures[i];
-      const single=typeof src==='string';
-      target.hidden=single;
-      full.hidden=!single;
-      if(single){
-        full.src=src;
-        full.alt=alt;
-      }else paintPhoto(target,pictures[i]);
-      $('#caption').textContent=pictures[i][0];
-      $('.caption-row p').textContent=pictures[i][1];
-      if (!viewer.open) viewer.showModal();
-      else if (!reduced) target.animate([{opacity:.2},{opacity:1}],{duration:360});
-      if (!grid) filmWheel.turnTo(i);
+      if(!cards.length)return;
+      const i=openIndex=wrap(n,cards.length),item=cards[i];
+      preserve=true;
+      stopClip();
+      const target=$('#viewer .print-photo'),full=$('#viewer .original');
+      live.hidden=!item.clip;
+      target.hidden=!!item.image;
+      full.hidden=!item.image||!!item.clip;
+      if(full.hidden)full.removeAttribute('src');
+      if(item.clip){
+        play.hidden=false;playError.hidden=true;
+        video.controls=false;video.muted=true;
+        video.poster=item.image;video.src=item.clip;
+      }else if(item.image){
+        full.src=item.image;
+        full.alt=item.alt;
+      }else paintPhoto(target,item);
+      $('#caption').textContent=item.title;
+      $('.caption-row p').textContent=item.caption===item.title?'':item.caption;
+      $('.post-credit').hidden=!item.space;
+      $('.post-credit span').textContent=item.credit||'';
+      for(const b of $$('[data-film]'))b.disabled=cards.length<2;
+      if(!viewer.open)viewer.showModal();
+      else if(!reduced)(item.clip?live:item.image?full:target).animate([{opacity:.3},{opacity:1}],{duration:270});
+      if(!grid)filmWheel.turnTo(i);
       sound('shutter');
     }
     function scrollFilm(d) {
-      if (viewer.open) openPicture(openIndex+d);
-      else if (!grid) { filmWheel.step(d); sound('tap') }
+      if(cards.length<2)return;
+      if(viewer.open)openPicture(openIndex+d);
+      else if(!grid){filmWheel.step(d);sound('tap')}
     }
     $$('[data-film]').forEach(b=>b.onclick=()=>scrollFilm(Number(b.dataset.film)));
-    $$('[data-view]').forEach(b=>b.onclick=()=>{
-      grid=b.dataset.view==='grid';
+    function viewMode(asGrid,refresh=true){
+      grid=asGrid;
       windowEl.classList.toggle('grid',grid);
-      $('.film-controls').hidden=grid;
+      $('.film-controls').hidden=grid||!cards.length;
       updateCounter(filmWheel.selected);
-      $$('.view-options button').forEach(s=>s.setAttribute('aria-pressed',s===b));
-      if(grid)prints.forEach(el=>{el.removeAttribute('style'); el.tabIndex=0});
-      else filmWheel.turnTo(filmWheel.selected,true);
-      if(!reduced) windowEl.animate([{opacity:.25},{opacity:1}],{duration:400});
+      $$('[data-view]').forEach(s=>s.setAttribute('aria-pressed',(s.dataset.view==='grid')===grid));
+      if(refresh)rebuild(cards[filmWheel.selected]?.id);
+    }
+    $$('[data-view]').forEach(b=>b.onclick=()=>{
+      viewMode(b.dataset.view==='grid');
+      if(!reduced)windowEl.animate([{opacity:.25},{opacity:1}],{duration:400});
     });
     let startX;
-    viewer.addEventListener('touchstart', e=>startX=e.touches[0].clientX,{passive:true});
-    viewer.addEventListener('touchend', e=>{
+    viewer.addEventListener('touchstart',e=>startX=e.touches[0].clientX,{passive:true});
+    viewer.addEventListener('touchend',e=>{
       const dx=e.changedTouches[0].clientX-startX;
-      if (Math.abs(dx)>55) scrollFilm(dx>0?-1:1);
+      if(Math.abs(dx)>55&&!video.controls)scrollFilm(dx>0?-1:1);
     },{passive:true});
 
-    document.addEventListener('keydown', e => {
-      if (!$('#game').hidden || !['ArrowLeft','ArrowRight'].includes(e.key) || active==='about') return;
+    document.addEventListener('keydown',e=>{
+      if(!$('#game').hidden||$('#composer').open||e.target===video||!['ArrowLeft','ArrowRight'].includes(e.key)||active==='about')return;
       const d=e.key==='ArrowLeft'?-1:1;
-      if (active==='hobbies') hobbyWheel.step(d);
-      if (active==='plog') scrollFilm(d);
+      if(active==='hobbies')hobbyWheel.step(d);
+      if(active==='plog')scrollFilm(d);
       e.preventDefault();
     });
     function show(page,entry){
@@ -292,24 +406,33 @@ const Journal = (() => {
         if(entry==='kun')hobbyWheel.turnTo(kunIndex,true);
         else hobbyWheel.refresh();
       }
-      if (active === 'plog') {
-        if(entry==='kun')pendingPrint=concertIndex;
-        if(entry==='photography')pendingPrint=0;
-        if (pendingPrint === null) return filmWheel.refresh();
-        const index = pendingPrint;
-        pendingPrint = null;
-        if (grid) $('[data-view="flow"]').click();
-        filmWheel.turnTo(index,true);
-        if (!reduced) {
-          prints[index].firstChild.animate([
-            {filter:'brightness(2.2) saturate(.15)',opacity:.28},
-            {filter:'brightness(1) saturate(1)',opacity:1}
-          ],{duration:1050,easing:'ease-out'});
-        }
+      if(active!=='plog'){
+        photos.replaceChildren();prints.clear();
+        return;
+      }
+      if(entry==='kun')pendingPrint=concertIndex;
+      if(entry==='photography')pendingPrint=0;
+      const nextSpace=entry==='guests'?'guest':'owner';
+      const changed=space!==nextSpace;
+      space=nextSpace;
+      const target=originals[pendingPrint];
+      preserve=!!target;
+      pendingPrint=null;
+      if(target&&grid)viewMode(false,false);
+      rebuild(target?.id,changed);
+      if(target){
+        if(!reduced)prints.get(filmWheel.selected).firstChild.animate([
+          {filter:'brightness(2.2) saturate(.15)',opacity:.28},
+          {filter:'brightness(1) saturate(1)',opacity:1}
+        ],{duration:1050,easing:'ease-out'});
         sound('shutter');
       }
+      cloud.load();
     }
-    window.addEventListener('resize',()=>show(active));
+    window.addEventListener('resize',()=>{
+      if(active==='hobbies')hobbyWheel.refresh();
+      if(active==='plog')filmWheel.refresh();
+    });
     return {show,finish};
   }
   return {create};

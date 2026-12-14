@@ -48,26 +48,36 @@ const Sky=(()=>{
     c.bezierCurveTo(.45,-.76,.41,-.21,.52,-.24);
     c.quadraticCurveTo(.64,-.33,1,.05);c.lineTo(1,.3);c.lineTo(-.8,.3);c.fill();c.restore();
   }
-  function ridge(c,w,h,j,scale,scroll,dark,playing){
+  function ridge(c,w,h,j,scale,scroll,dark,playing,cache){
     const random=seed(771+j*3);
     const tint=[0xdfb4c7,0xb9a1bf,0x8185a9,0x5c658b],shade=[0x61528c,0x4a3f7a,0x373461,0x232a51];
     c.fillStyle=color(tint[j],shade[j],dark,.76);
+    // One pair of vector paths per ridge. Rebuild only when the camera moves.
+    const key=[w,h,scale,scroll,playing].join('/');
+    if(cache[j]?.key===key){
+      for(const path of cache[j].paths)c.fill(path);
+      return;
+    }
+    const paths=[new Path2D()];
+    cache[j]={key,paths};
+    const coastLine=paths[0];
     const height=(x)=>{
       const a=x+scroll*(.029+j*.06)*scale;
       const coast=(.23+.77*pow(abs(x/w-.43)*1.7,1.2));
       const d=.48+.17*sin(a*.008+j*2)+.14*cos(a*.026+j)+.077*sin(a*.042)+.021*sin(a*.117);
       return h-(.8+playing*.35)*scale*(12+(185-j*52)*(coast+.12)*d+25*max(0,cos(a*.011+j*2)));
     };
-    c.beginPath();c.moveTo(0,h+2);
-    for(let x=0;x<w+4;x+=3)c.lineTo(x,height(x)-random()*3*scale);
-    c.lineTo(w+3,h+1);c.closePath();c.fill();
+    coastLine.moveTo(0,h+2);
+    for(let x=0;x<w+4;x+=3)coastLine.lineTo(x,height(x)-random()*3*scale);
+    coastLine.lineTo(w+3,h+1);coastLine.closePath();c.fill(coastLine);
     if(j<2)return;
-    c.beginPath();
+    const trees=new Path2D();
+    paths.push(trees);
     for(let x=0;x<w;x+=2.2+random()*3.4){
-      let y=height(x),s=scale*(3+random()**2*13);
-      c.moveTo(x-s*.27,y+1);c.lineTo(x,y-s);c.lineTo(x+s*.27,y+1);
+      const y=height(x),s=scale*(3+random()**2*13);
+      trees.moveTo(x-s*.27,y+1);trees.lineTo(x,y-s);trees.lineTo(x+s*.27,y+1);
     }
-    c.fill();
+    c.fill(trees);
   }
   function scene(c,view) {
     const {w,h,baseY,waterY,s,xx,t,dark,play,scroll,mx,my,mr,offset,narrow}=view;
@@ -90,7 +100,9 @@ const Sky=(()=>{
     cloud(c,w*.47+cos(t*.12)*20,horizon*.65,115*s,31*s,.55-.4*dark);
     cloud(c,w*.58,horizon*.79,119*s,39*s,.55-.43*dark);
     cloud(c,w*.12+sin(t*.08)*31,horizon*.61,170*s,32*s,.55-.43*dark);
-    for(let j=0;j<4;j++)ridge(c,w,horizon,j,s,scroll+offset*25,dark,play);
+    const camera=play?scroll+offset*25:Math.round(offset*25);
+    if(!view.ridges)view.ridges=[];
+    for(let j=0;j<4;j++)ridge(c,w,horizon,j,s,camera,dark,play,view.ridges);
     // A calm cove. Bright streaks keep the water aligned with the firelight.
     const water=c.createLinearGradient(0,horizon,0,h);
     water.addColorStop(0,color(0xffdfc3,0x965688,dark));
@@ -117,23 +129,32 @@ const Sky=(()=>{
       c.beginPath();c.ellipse(xx,baseY+5*s,s*(359+158*v),s*(65+55*v),0,.15,3.11);c.stroke();
     }
     // A soft patch of light left in the sky keeps the introduction legible.
+    if(play===1)return;
     c.save();c.globalAlpha=1-play;
-    const wash=narrow?c.createLinearGradient(0,h*.22,0,baseY-256*s):c.createLinearGradient(w*.12,0,w*.62,0);
-    wash.addColorStop(0,color(0xfff5e9,0x211f41,dark,.98));
-    wash.addColorStop(.57,color(0xfff0df,0x272041,dark,.8));
-    wash.addColorStop(1,color(0xffedda,0x292244,dark,0));
+    function tint(gradient){
+      gradient.addColorStop(0,color(0xfff5e9,0x211f41,dark,.98));
+      gradient.addColorStop(.57,color(0xfff0df,0x272041,dark,.8));
+      gradient.addColorStop(1,color(0xffedda,0x292244,dark,0));
+      return gradient;
+    }
     if(!narrow){
-      const fade=c.createLinearGradient(0,h*.56,0,h);
-      // Mask the sky by drawing the side wash into a small cached offscreen buffer.
+      // The wash consists entirely of gradients. A tiny cached canvas scales
+      // with the viewport without a full-screen intermediate bitmap.
       const {veil}=view;
-      if(veil.width!==w||veil.height!==h){veil.width=w;veil.height=h}
-      const v=veil.getContext('2d');
-      v.clearRect(0,0,w,h);v.fillStyle=wash;v.fillRect(0,0,w,h);
-      v.globalCompositeOperation='destination-in';
-      fade.addColorStop(0,'#fff');fade.addColorStop(.35,'rgba(255,255,255,.9)');fade.addColorStop(.93,'rgba(255,255,255,0)');
-      v.fillStyle=fade;v.fillRect(0,0,w,h);v.globalCompositeOperation='source-over';
-      c.drawImage(veil,0,0);
-    }else{c.fillStyle=wash;c.fillRect(0,0,w,h)}
+      if(view.wash!==dark){
+        view.wash=dark;
+        veil.width=256;veil.height=192;
+        const v=veil.getContext('2d');
+        v.fillStyle=tint(v.createLinearGradient(256*.12,0,256*.62,0));v.fillRect(0,0,256,192);
+        v.globalCompositeOperation='destination-in';
+        const fade=v.createLinearGradient(0,192*.56,0,192);
+        fade.addColorStop(0,'#fff');fade.addColorStop(.35,'rgba(255,255,255,.9)');fade.addColorStop(.93,'rgba(255,255,255,0)');
+        v.fillStyle=fade;v.fillRect(0,0,256,192);
+      }
+      c.drawImage(veil,0,0,w,h);
+    }else{
+      c.fillStyle=tint(c.createLinearGradient(0,h*.22,0,baseY-256*s));c.fillRect(0,0,w,h);
+    }
     c.restore();
   }
   function volcano(c,view,vent,burst,charge) {

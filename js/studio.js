@@ -47,51 +47,68 @@ const Studio = (() => {
   // the edges of rocks, but stay smooth over the volcanic ridges and the hood.
   const clay=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,side:T.DoubleSide});
   function merge(root) {
-    const pos=[],nor=[],col=[],v=new T.Vector3(),c=new T.Color();
+    // Keep shared vertices indexed. Allocate the final buffers once, even
+    // for the many little basalt blocks and flowers around the crater.
+    let vertices=0,indices=0;
     root.updateWorldMatrix(true,true);
-    const inv=new T.Matrix4().copy(root.matrixWorld).invert();
     root.traverse(m=>{
       if(!m.isMesh)return;
-      const mat=new T.Matrix4().multiplyMatrices(inv,m.matrixWorld);
-      const N=new T.Matrix3().getNormalMatrix(mat), g=m.geometry;
-      const {position,normal,color}=g.attributes, index=g.index;
-      const total=index?index.count:position.count;
-      for(let k=0;k<total;k++){
-        const i=index?index.getX(k):k;
-        v.fromBufferAttribute(position,i).applyMatrix4(mat);
-        pos.push(v.x,v.y,v.z);
-        v.fromBufferAttribute(normal,i).applyNormalMatrix(N);
-        nor.push(v.x,v.y,v.z);
-        c.copy(m.material.color);
-        if(color)c.multiply(new T.Color().fromBufferAttribute(color,i));
-        col.push(c.r,c.g,c.b);
+      const g=m.geometry,n=g.attributes.position.count;
+      vertices+=n;indices+=g.index?g.index.count:n;
+    });
+    const pos=new Float32Array(vertices*3),nor=new Float32Array(vertices*3);
+    const col=new Float32Array(vertices*3),tri=vertices>=65535?new Uint32Array(indices):new Uint16Array(indices);
+    const inv=new T.Matrix4().copy(root.matrixWorld).invert();
+    const mat=new T.Matrix4(),N=new T.Matrix3(),v=new T.Vector3(),c=new T.Color();
+    let base=0,cursor=0;
+    root.traverse(m=>{
+      if(!m.isMesh)return;
+      mat.multiplyMatrices(inv,m.matrixWorld);
+      N.getNormalMatrix(mat);
+      const {attributes:{position,normal,color},index}=m.geometry;
+      for(let i=0;i<position.count;i++){
+        const offset=(base+i)*3;
+        v.fromBufferAttribute(position,i).applyMatrix4(mat).toArray(pos,offset);
+        v.fromBufferAttribute(normal,i).applyNormalMatrix(N).toArray(nor,offset);
+        if(color)c.fromBufferAttribute(color,i).multiply(m.material.color).toArray(col,offset);
+        else m.material.color.toArray(col,offset);
       }
+      const count=index?index.count:position.count;
+      for(let i=0;i<count;i++)tri[cursor++]=base+(index?index.getX(i):i);
+      base+=position.count;
     });
     root.clear();
     const g=new T.BufferGeometry();
-    for(const [name,values] of [['position',pos],['normal',nor],['color',col]])
-      g.setAttribute(name,new T.Float32BufferAttribute(values,3));
+    g.setAttribute('position',new T.BufferAttribute(pos,3));
+    g.setAttribute('normal',new T.BufferAttribute(nor,3));
+    g.setAttribute('color',new T.BufferAttribute(col,3));
+    g.setIndex(new T.BufferAttribute(tri,1));
     return mesh(root,g,clay);
   }
   // rows run from bottom to top, columns run clockwise as seen from above
   function surface(parent,cols,rows,point,material=clay) {
-    const xyz=[],colors=[],uv=[],tri=[];
-    const g=new T.BufferGeometry();
+    const n=(rows+1)*(cols+1),xyz=new Float32Array(n*3),uv=new Float32Array(n*2);
+    const tri=n>=65535?new Uint32Array(cols*rows*6):new Uint16Array(cols*rows*6);
+    const g=new T.BufferGeometry(),color=new T.Color();
+    let colors,idx=0;
     for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
       const [x,y,z,tint]=point(i/cols,j/rows,i,j);
-      xyz.push(x,y,z);uv.push(i/cols,j/rows);
-      if(tint!==undefined) {
-        const color=new T.Color(tint);colors.push(color.r,color.g,color.b);
+      const a=i+j*(cols+1),b=a+cols+1;
+      xyz[a*3]=x;xyz[a*3+1]=y;xyz[a*3+2]=z;
+      uv[a*2]=i/cols;uv[a*2+1]=j/rows;
+      if(tint!==undefined){
+        if(!colors)colors=new Float32Array(n*3);
+        color.set(tint).toArray(colors,a*3);
       }
       if(j<rows&&i<cols){
-        const a=i+j*(cols+1),b=a+cols+1;
-        tri.push(a,a+1,b,a+1,b+1,b);
+        tri[idx++]=a;tri[idx++]=a+1;tri[idx++]=b;
+        tri[idx++]=a+1;tri[idx++]=b+1;tri[idx++]=b;
       }
     }
-    g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    if(colors.length)g.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-    g.setIndex(tri);g.computeVertexNormals();
+    g.setAttribute('position',new T.BufferAttribute(xyz,3));
+    g.setAttribute('uv',new T.BufferAttribute(uv,2));
+    if(colors)g.setAttribute('color',new T.BufferAttribute(colors,3));
+    g.setIndex(new T.BufferAttribute(tri,1));g.computeVertexNormals();
     return mesh(parent,g,material);
   }
   function create(canvas) {
@@ -111,7 +128,8 @@ const Studio = (() => {
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
     const shadow=key.shadow;
-    key.castShadow=true;shadow.mapSize.set(1024,1024);
+    const shadowSize=matchMedia('(pointer:coarse)').matches?512:1024;
+    key.castShadow=true;shadow.mapSize.set(shadowSize,shadowSize);
     shadow.normalBias=1.05;shadow.bias=-.00018;
     Object.assign(shadow.camera,{left:-550,right:550,bottom:-550,top:550,near:300,far:3100});
     shadow.camera.updateProjectionMatrix();

@@ -11,6 +11,19 @@
   const album=Journal.create(options);
   const volcano=Volcano.create(options,game,album);
 
+  const loadEducation=()=>document.querySelectorAll('.education img[data-src]').forEach(img=>{
+    img.src=img.dataset.src;
+    img.removeAttribute('data-src');
+  });
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return;
+      observer.disconnect();
+      loadEducation();
+    },{rootMargin:'90px'});
+    observer.observe(select('.education .print'));
+  }else loadEducation();
+
   const pages=[...document.querySelectorAll('.page')];
   const links=[...document.querySelectorAll('nav a')];
   let active='about';
@@ -55,10 +68,10 @@
     window.scrollTo({top:0,behavior:reduced?'instant':'smooth'});
   };
   document.querySelectorAll('dialog').forEach(d=>{
-    d.querySelector('[data-close]').onclick=()=>d.close();
+    d.querySelector('[data-close]').onclick=()=>{if(d.getAttribute('aria-busy')!=='true')d.close()};
 
     d.addEventListener('click',e=>{
-      if(e.target!==d)return;
+      if(e.target!==d||d.getAttribute('aria-busy')==='true')return;
       const rect=d.getBoundingClientRect();
       if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)d.close();
     });

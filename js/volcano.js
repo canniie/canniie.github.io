@@ -1,7 +1,19 @@
 // One continuous stage. The browser never swaps scenes or windows to start
 // a run. The camera eases back while Kuromi leaps to the first outcrop.
 const Volcano=(()=>{
-  const {T,clamp,smooth,mix,seed,TAU}=Studio;
+  const mix=(a,b,t)=>a+(b-a)*t;
+  // Direct links to the albums and hobbies need no 3D library or GPU context.
+  // Request the world scripts together but execute them in document order.
+  function loadWorld(){
+    return Promise.all([...$('#island-code').content.querySelectorAll('script')].map(source=>
+      new Promise((resolve,reject)=>{
+        const tag=document.createElement('script');
+        tag.async=false;tag.src=source.getAttribute('src');
+        tag.onload=resolve;tag.onerror=reject;
+        document.head.append(tag);
+      })
+    ));
+  }
   const {sin,cos,min,max,abs,pow,PI}=Math;
   const $=q=>document.querySelector(q);
   const ui={
@@ -11,6 +23,7 @@ const Volcano=(()=>{
   const skyStars=[[1,45],[34,35],[57,46],[64,67],[58,90],[68,110],[85,116],[97,109],[96,96],[87,91],[45,17],[51,1],[74,5],[20,9]];
   const bonds=[[13,1],[12,10],[11,10],[10,1],[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9]];
   function constellation(c,view,age) {
+    const {clamp,smooth}=Studio;
     const {mx,my,mr,narrow,dark}=view;
     const f=smooth((8-age)/1.54)*dark;
     if(f===0)return;
@@ -32,18 +45,27 @@ const Volcano=(()=>{
   function create(options,game,album){
     const {sound,reduced,storage}=options;
     const stage=$('.landscape'),canvas=$('#world'),sky=$('#shore'),fire=$('#firelight');
-    const back=sky.getContext('2d'),fx=fire.getContext('2d'),gfx=Studio.create(canvas);
-    const island=gfx&&Island.create(gfx.scene),girl=gfx&&Kuromi.create(gfx.scene);
-    const state=game.state,course=Course.create(gfx?.scene,state);
+    const state=game.state;
+    let gfx,island,girl,prize,course,back,fx,vent,from,loc,hit;
+    let loading=false,initialized=false;
     let completed=storage.get('flag')==='yes',captured=false;
-    const prize=gfx&&Studio.group(island.root);
-    if(prize)Course.souvenir(prize);
+    function initialize(){
+      const {T}=Studio;
+      back=sky.getContext('2d');fx=fire.getContext('2d');
+      gfx=Studio.create(canvas);
+      if(gfx){
+        island=Island.create(gfx.scene);
+        girl=Kuromi.create(gfx.scene);
+      }
+      vent=new T.Vector3();from=new T.Vector3();loc=new T.Vector3();hit=new T.Vector3();
+      course=Course.create(gfx?.scene,state);
+      initialized=true;
+    }
     const view={t:0,w:0,h:0,veil:document.createElement('canvas')};
     let target=storage.get('night')==='yes'?1:0,dark=target;
     let frame=0,clock=0,t=0,age=100,since=100,auto=7,charge=0,hover=0;
     let down=-1,burstSize=1,look=0,offset=0,userTurn=0,turn=0,lastTheme=-1,drag,ratio;
-    let visible=true,ready=false,drawn=0;
-    const vent=new T.Vector3(),from=new T.Vector3(),loc=new T.Vector3();
+    let visible=true,ready=false,drawn=0,releaseTimer;
     const crater=$('#crater'),resident=$('#islander'),moon=$('#sky-moon');
     function paintTheme(){
       if(lastTheme===dark)return;
@@ -78,7 +100,7 @@ const Volcano=(()=>{
       if(!w||!h)return;
       view.narrow=matchMedia('(max-width:760px), (max-aspect-ratio:4/5) and (max-width:1050px)').matches;
       view.bottom=$('.intro').offsetTop+$('.intro').offsetHeight;
-      const pr=min(devicePixelRatio||1,1.68,1980/max(w,h));
+      const pr=min(devicePixelRatio||1,view.narrow?1.45:1.6,1980/max(w,h),Math.sqrt(1950000/(w*h)));
       if(ratio===pr&&sky.width===Math.round(w*pr)&&sky.height===Math.round(h*pr))return;
       ratio=pr;
       for(const c of [sky,fire]){
@@ -96,6 +118,7 @@ const Volcano=(()=>{
     }
     // Capture only this site's canvases. No camera, upload or network access.
     function finishPhoto(){
+      const {clamp}=Studio;
       const photo=document.createElement('canvas');
       photo.width=photo.height=760;
       const ctx=photo.getContext('2d');
@@ -110,6 +133,7 @@ const Volcano=(()=>{
       sound('shutter');
     }
     function render(delta){
+      const {clamp,smooth}=Studio;
       const {w,h,narrow}=view;
       if(!w||!h)return;
       const unit=min(w/(w<h?345:478),h/287);
@@ -154,7 +178,8 @@ const Volcano=(()=>{
       const wave = play ? 0 : max(hover>.5 ? .96 : 0, max(0,sin(t*1.47))**4);
       if(gfx){
         const q=island.root;
-        prize.visible=completed&&play<.75;
+        if(completed&&!prize){prize=Studio.group(island.root);Course.souvenir(prize)}
+        if(prize)prize.visible=play<.75;
         q.position.set(xx,-baseY,0);q.scale.setScalar(s);
         q.rotation.order='XYZ';q.rotation.x=mix(.264,.194,play);
         q.rotation.y=turn*(1-play)-.08*play;
@@ -166,7 +191,7 @@ const Volcano=(()=>{
         vent.set(xx+32*s,baseY-360*s,0);from.set(xx-160*s,baseY-22*s,0);
       }
       if(gfx){
-        const hit=new T.Vector3(91,1,313).applyMatrix4(island.root.matrixWorld);
+        hit.set(91,1,313).applyMatrix4(island.root.matrixWorld);
         view.foam=[hit.x,-hit.y];
       }else view.foam=null;
       state.vent.x=vent.x/unit;state.vent.y=(vent.y-track)/unit;
@@ -202,18 +227,47 @@ const Volcano=(()=>{
       frame=0;
       if(!visible||document.hidden)return;
       const delta=clock?min(.12,max(0,(now-clock)/1000)):0;
-      if(!reduced||!ready||down>=0||state.mode!=='home'||state.amount>0||since<1.5){
-        const delay=state.mode==='playing'||state.amount>0&&state.amount<1?0:1/36;
-        if(delta>=delay||!ready){clock=now;render(delta)}
-      }
-      if(!reduced||down>=0||state.mode!=='home'||state.amount>0||since<1.5)frame=requestAnimationFrame(draw);
+      const transitioning=state.amount>0&&state.amount<1;
+      const delay=state.mode==='playing'||transitioning?0:1/30;
+      if(delta>=delay||!ready){clock=now;render(delta)}
+      const home=state.mode==='home';
+      const moving=state.mode==='playing'||(home?state.amount>0:state.amount<1);
+      const ambient=(home||state.mode==='waiting')&&(!reduced||down>=0||since<1.5);
+      if(!frame&&(moving||ambient||target!==dark))frame=requestAnimationFrame(draw);
+      if(!frame)clock=0;
+    }
+    function releaseBuffers(){
+      releaseTimer=null;
+      if(visible||!initialized)return;
+      for(const layer of [sky,fire])layer.width=layer.height=1;
+      gfx?.size(1,1,1);
+      ratio=0;
     }
     function wake(){
       visible=!$('[data-page="about"]').hidden && !document.hidden && stage.getBoundingClientRect().bottom>0;
       if(target!==dark&&!visible){
         dark=target;paintTheme();
       }
-      if(!visible)return;
+      if(!visible){
+        cancelAnimationFrame(frame);frame=clock=0;
+        if(initialized&&ratio&&!releaseTimer)releaseTimer=setTimeout(releaseBuffers,12000);
+        return;
+      }
+      if(releaseTimer){clearTimeout(releaseTimer);releaseTimer=null}
+      if(!initialized){
+        if(loading)return;
+        if(typeof PaperStage==='undefined'){
+          loading=true;
+          loadWorld().then(()=>{loading=false;wake()},()=>{
+            const retry=document.createElement('button');
+            retry.className='circle';retry.textContent='↻';retry.title='Reload the island';
+            retry.onclick=()=>location.reload();
+            stage.append(retry);
+          });
+          return;
+        }
+        initialize();
+      }
       size();ready=false;
       if(!frame)frame=requestAnimationFrame(draw);
     }
@@ -248,11 +302,12 @@ const Volcano=(()=>{
       if(!visible||stage.getBoundingClientRect().bottom<=0)wake();
     },{passive:true});
     document.addEventListener('visibilitychange',wake);
-    $('#game').addEventListener('runstart',()=>{size();wake()});
+    $('#game').addEventListener('runstart',wake);
+    $('#game').addEventListener('runresume',wake);
     $('#game').addEventListener('runend',wake);
     new ResizeObserver(wake).observe(stage);
     document.fonts.ready.then(wake);
-    paintTheme();wake();
+    paintTheme();
     return {wake,erupt};
   }
   return {create};

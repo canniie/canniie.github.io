@@ -15,12 +15,12 @@ const Game=(()=>{
     ArrowUp:'jump',w:'jump',W:'jump',' ':'jump'};
   function create({storage,sound,reduced}){
     const $=q=>document.querySelector(q),stage=$('#game'),pause=$('#pause');
-    const held=new Set();
+    const held=new Set(),note=$('.game-note'),progress=$('.progress span');
     const state={mode:'home',amount:0,stageWidth:504,clock:0,camera:0,blast:-5,
       items:[],stones:[],sparks:[],vent:{x:346,y:80},floors,lava,goal};
     let checkpoint,noticeUntil,next,acc=0,last;
     function message(text,seconds=1.1){
-      const note=$('.game-note');note.textContent=text;note.hidden=false;
+      note.textContent=text;note.hidden=false;
       noticeUntil=state.clock+seconds;
     }
     function updateHUD(){
@@ -34,6 +34,7 @@ const Game=(()=>{
     }
     function setMode(mode) {
       releaseAll();
+      const resume=state.mode==='paused'||state.mode==='lost'||state.mode==='won'||state.mode==='waiting';
       state.mode=mode;
       const playing=mode==='playing'||mode==='waiting';
       const overlay=['paused','won','lost'].includes(mode);
@@ -57,6 +58,7 @@ const Game=(()=>{
         $('.game-cover h2').textContent=copy[0];$('.game-cover p').textContent=copy[1];
         $('#start').textContent=copy[2];$('#start').focus({preventScroll:true});
       }else if(playing)stage.focus({preventScroll:true});
+      if(resume&&playing)stage.dispatchEvent(new Event('runresume'));
     }
     function updateCamera(){
       const w=state.stageWidth;
@@ -73,7 +75,7 @@ const Game=(()=>{
       acc=0;checkpoint=floors[0];next=3.2;noticeUntil=0;
       state.items=floors.slice(1,-1).map(p=>({x:p.x+p.w/2,y:p.y-30,picked:false}));
       respawn(false);updateHUD();
-      $('.progress span').style.transform='scaleX(0)';
+      progress.style.transform='scaleX(0)';
     }
     function homeInert(value){
       document.body.classList.toggle('in-game',value);
@@ -125,7 +127,7 @@ const Game=(()=>{
     function step(){
       if(state.mode!=='playing')return;
       const p=state.runner;state.clock+=dt;
-      if(state.clock>=noticeUntil)$('.game-note').hidden=true;
+      if(noticeUntil&&state.clock>=noticeUntil){note.hidden=true;noticeUntil=0}
       p.invincible=max(0,p.invincible-dt);
       const dir=Number(held.has('right'))-Number(held.has('left'));
       const change=(dir?820:1120)*dt;
@@ -184,10 +186,10 @@ const Game=(()=>{
     function tick(elapsed,width){
       state.stageWidth=width;
       state.amount=Studio.clamp(state.amount+(state.mode==='home'?-1:1)*(reduced?1:elapsed/.98));
-      if(state.amount===1){
+      if(state.amount===1&&state.mode==='playing'){
         acc+=min(.085,elapsed);
         while(acc>=dt){step();acc-=dt}
-        $('.progress span').style.transform='scaleX('+min(1,state.runner.x/goal)+')';
+        progress.style.transform='scaleX('+min(1,state.runner.x/goal)+')';
       }
     }
     function press(key){
