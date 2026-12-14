@@ -5,7 +5,7 @@ Open [index.html](index.html) in a browser to explore the island, play the game 
 ## Around the island
 
 - [About me](index.html#about) includes [Education](index.html#education). Tap the mountain for an eruption, press and hold for a larger burst, or drag to turn the island. Tap the moon for night and select **Scorpio** to reveal a constellation.
-- [Hobbies](index.html#hobbies) is a ring of seven objects. Swipe or press the arrow keys to turn it. Select the front object to find its photograph. The [KUN collectible](index.html#hobbies/kun) links to the [concert photo](index.html#plog/kun).
+- [Hobbies](index.html#hobbies) is a ring of seven objects. Swipe or press the arrow keys to turn it. Select the front object to open the corresponding photograph, or the album if there’s no matching photo yet. The [KUN collectible](index.html#hobbies/kun) links to the [concert photo](index.html#plog/kun).
 - [Plog](index.html#plog) has a moving film strip, a grid and a full-size viewer. Swipe or use the arrow keys. Escape closes the viewer.
 
 ## Sharing photos
@@ -14,7 +14,8 @@ Choose **Yincan** or **[Guests](index.html#plog/guests)**, select **New post**, 
 
 - Choose a photo, GIF or animated WebP. The film strip and grid show small covers. Open a print to see the full image or animation.
 - To post a Live Photo, select the still and motion clip together or add the clip after selecting a still. On iPhone, **Save as Video** in Photos also works. Supported Android Motion Photos with an embedded MP4 open directly. Tap **Live** in the viewer to play. Playback depends on browser codec support.
-- Each post can contain up to 20 MB. The picker accepts clips up to 15 seconds. The site renders still photos at up to 3840 pixels on the long side. Original animations and videos may retain location metadata.
+- Each post can contain up to 20 MB. The picker accepts clips up to 15 seconds. Still photos use up to 3072 pixels on the long side. For large transfers, the site also tries a 2400-pixel version and uses the smaller file. Original animations and videos may retain location metadata.
+- If a transfer stalls, the site checks whether the post reached the album before retrying once. **Stop** interrupts the transfer and keeps the photo and caption in the open form. Use that same form to retry a post if its confirmation was lost.
 - [plog.js](js/plog.js) prepares the cover and connects to the [Supabase album service](_plog/README.md). GitHub Pages serves the original prints and the website. Supabase stores new uploads, hearts and comments. The local preview uses only its loopback server, with a separate database. Opening the static checkout alone doesn't connect to the public album.
 
 ## Hearts and comments
@@ -25,7 +26,7 @@ A small clock on the heart means the change is waiting for a connection. With br
 
 Select the comment bubble or open a print to join its conversation. Choose **Guest** or **Yincan** and enter the corresponding password before sending. The viewer forgets the verification when you close it, switch identities or select **Lock**. Guest comments from this browser appear on the right when using the guest identity. Other guests sharing the password remain separate. Yincan can remove comments from either album. A guest can remove their own messages.
 
-The [conversation code](js/conversation.js) reads counts with the album and opens one thread at a time. The ten original IDs, the portrait and each uploaded post have separate threads. Local game finish prints share a Volcano Run conversation. The game capture stays on the device.
+The [conversation code](js/conversation.js) reads counts with the album and opens one thread at a time. The six original photos, the portrait and each uploaded post have separate threads. Local game finish prints share a Volcano Run conversation. The game capture stays on the device.
 
 ## Volcano Run
 
@@ -42,13 +43,13 @@ The first tap starts the music, tide and effects. The waveform button on the hom
 ## Edit the site
 
 - [index.html](index.html) contains the biography, schools and inline avatar. [style.css](style.css), [plog.css](plog.css), [conversation.css](conversation.css) and [game.css](game.css) handle the layout, typography and controls.
-- [album.js](js/album.js) contains the hobbies, a portrait and 10 original prints. Keep the original IDs stable when changing the order of the photographs. The last number on each hobby picks a photo, starting at zero. To use a personal photo, add the file in [images](images) and replace the corresponding entry in the pictures list with a title, caption, alternative text, file path and optional thumbnail path.
+- [album.js](js/album.js) contains the hobbies, a portrait and six photos. Each photo’s first number is its permanent ID suffix, independent of its position in the album. Leave the retired illustration IDs 4, 7, 8 and 9 unused to preserve older conversations. The final number on a hobby links to its photo.
 
 ```js
-['An evening walk', 'Just before the tide turned.', 'Moon over the pier', 'images/walk.jpg'],
+[5, 'Matcha hour', 'Even the table matches my matcha.', 'Iced matcha', 'images/iced-matcha.jpg', 'images/iced-matcha-thumb.webp'],
 ```
 
-The viewer preserves each photograph’s aspect ratio. The [photography series](index.html#plog/photography) starts with three personal photos followed by a concert still. Two café photos show [iced matcha](index.html#plog/matcha) and [a slice of cake with blueberries](index.html#plog/cake). The remaining four entries are illustrations.
+The viewer preserves each photograph’s aspect ratio. The [photography series](index.html#plog/photography) starts with three personal photos followed by a concert still. Two café photos show [iced matcha](index.html#plog/matcha) and [a slice of cake with blueberries](index.html#plog/cake).
 
 The [KUN figurine](images/kun.webp) is a new cartoon with a light sign, made with Imagegen using the concert still and a facial reference from [Cai Xukun in 2018](https://commons.wikimedia.org/wiki/File:Cai_Xukun_in_2018.jpg) by Rosethron丨蔡徐坤, cropped by Masdggg, licensed under [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/).
 

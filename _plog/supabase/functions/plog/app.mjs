@@ -105,6 +105,20 @@ async function fields(req){
   try{return await body.formData()}catch{throw new Problem(400,'form')}
 }
 function objects(id){return types.map(k=>id+'/'+k)}
+// A random ticket stays with one draft. A replay after a lost response maps
+// to the same post, without allowing a caller to choose another post's ID.
+async function uploadId(space,ticket){
+  check(space==='owner'||space==='guest',400,'role');
+  check(typeof ticket==='string'&&/^[a-f0-9]{64}$/.test(ticket),400,'form');
+  const h=await digest('plog-upload-v1:'+space+':'+ticket);
+  return [h.slice(0,8),h.slice(8,12),'8'+h.slice(13,16),'a'+h.slice(17,20),h.slice(20,32)].join('-');
+}
+async function published(sql,id){
+  const [row]=await sql`select id,space,created::float8 as created,title,caption,byline,kind
+    from plog.posts where id=${id}`;
+  return row||null;
+}
+
 async function upload(req,env,space){
   await authorize(req,env,space);
   const data=await fields(req);
@@ -127,25 +141,36 @@ async function upload(req,env,space){
     kind='live';
     items.push(['clip',clip,await sniff(clip,true)]);
   }
-  const id=crypto.randomUUID(),created=Date.now(),size=bytes+thumb.size;
+  const id=data.has('ticket')?await uploadId(space,data.get('ticket')):crypto.randomUUID();
+  const created=Date.now(),size=bytes+thumb.size;
   const {sql,media}=env;
-  try{
-    for(const [part,file,type] of items)await media.put(id+'/'+part,file,type);
-    // Serialize admissions to each stack and reserve space for both albums.
-    await sql.begin(async tx=>{
+  // Claim this ticket after the mobile transfer, before touching storage.
+  // A simultaneous retry waits for the first transaction to commit or abort.
+  const result=await sql.begin(async tx=>{
+    const [claim]=await tx`insert into plog.topics(id) values (${id})
+      on conflict do nothing returning id`;
+    if(!claim){
+      const saved=await published(tx,id);
+      check(saved&&saved.space===space,409,'storage');
+      return saved;
+    }
+    try{
+      for(const [part,file,type] of items)await media.put(id+'/'+part,file,type);
       await tx`select pg_advisory_xact_lock(hashtext(${'canniie.plog.'+space}))`;
       const [usage]=await tx`select count(*)::int as n,coalesce(sum(bytes),0)::int as total
         from plog.posts where space=${space}`;
       check(usage.n<400&&usage.total+size<=(space==='guest'?250:600)*MB,409,'full');
-      await tx`insert into plog.topics(id) values (${id})`;
       await tx`insert into plog.posts(id,space,created,title,caption,byline,kind,bytes)
         values (${id},${space},${created},${title},${caption},${byline},${kind},${size})`;
-    });
-  }catch(e){
-    await media.remove(objects(id)).catch(()=>{});
-    throw e;
-  }
-  return json({id,space,created,title,caption,byline,kind},201);
+      return {id,space,created,title,caption,byline,kind};
+    }catch(e){
+      // Clean up only while we own the claim. A lost COMMIT acknowledgement
+      // must never remove files from a successfully published post.
+      await media.remove(objects(id)).catch(()=>{});
+      throw e;
+    }
+  });
+  return json(result,201);
 }
 
 async function fetchMedia(req,env,id,part){
@@ -283,6 +308,10 @@ async function handle(req,env){
   const file=getFile.exec(pathname);
   if(file&&['GET','HEAD'].includes(req.method))return fetchMedia(req,env,file[1],file[2]);
   if(req.method==='POST'){
+    if(pathname==='/v1/receipt'){
+      const {space,ticket}=await payload(req,'text/plain');
+      return json({post:await published(sql,await uploadId(space,ticket))});
+    }
     const post=/^\/v1\/(owner|guest)$/.exec(pathname);
     if(post)return upload(req,env,post[1]);
     const target=remove.exec(pathname);

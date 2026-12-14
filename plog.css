@@ -66,6 +66,12 @@
 .public-note,.remove-note{margin-top:13px;color:#684f5c;font-size:14px;line-height:1.4}
 #composer .new-post{width:100%;margin:17px 0 4px}
 #post-error{font-size:14px;color:#a32941;margin-top:10px}
+#transfer{margin-top:12px;color:#583548;font-size:14px}
+.transfer-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#stop-upload{color:#9a3049;font-weight:600;min-height:36px;padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+#transfer progress{display:block;width:100%;height:6px;accent-color:#b2344e;border:0;border-radius:6px;overflow:hidden}
+#transfer progress::-webkit-progress-bar{background:#ead9d4}
+#transfer progress::-webkit-progress-value{background:#b2344e;border-radius:6px}
 #viewer [data-close]{z-index:3}
 .post-credit{margin-top:13px;border-top:1px solid #30456024;padding:10px 5px 2px;max-width:86vw;font-size:13px;overflow-wrap:anywhere}
 .post-credit button{color:#9b3550}

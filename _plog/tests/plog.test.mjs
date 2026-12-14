@@ -22,6 +22,42 @@ const form=()=>{
   const f=new FormData();f.set('thumb',new Blob([new Uint8Array([255,216,255,0])]),'t.jpg');
   f.set('image',new Blob(['GIF89a...']),'pic.gif');return f;
 };
+test('a stalled upload can be checked and retried without duplicate or overwritten files',async()=>{
+  const ticket=randomBytes(32).toString('hex');
+  const receipt=(space,t=ticket)=>servePlog(new Request('https://test.test/plog/v1/receipt',{
+    method:'POST',headers:{Origin:'https://canniie.github.io'},body:JSON.stringify({space,ticket:t})
+  }),env);
+  assert.equal((await receipt('guest','bad')).status,400);
+  assert.equal((await (await receipt('guest')).json()).post,null);
+  const send=async(title,key=guest)=>{
+    const f=form();f.set('ticket',ticket);f.set('title',title);
+    return post('guest',key,f);
+  };
+  const [a,b]=await Promise.all([send('First'),send('First')]);
+  const item=await a.json();
+  assert.equal(a.status,201);assert.equal(b.status,201);
+  assert.deepEqual(await b.json(),item);
+  assert.equal((await send('Wrong role',owner)).status,403);
+  assert.deepEqual(await (await send('Second')).json(),item);
+  assert.equal((await list()).length,1);
+  assert.equal(objects.size,2);
+  assert.deepEqual((await (await receipt('guest')).json()).post,item);
+  assert.equal((await (await receipt('owner')).json()).post,null);
+  assert.equal(JSON.stringify(await list()).includes(ticket),false);
+  await post('remove/'+item.id,owner);
+  assert.equal((await (await receipt('guest')).json()).post,null);
+  assert.equal(objects.size,0);
+});
+test('a failed storage write rolls back the ticket and permits a fresh attempt',async()=>{
+  const ticket=randomBytes(32).toString('hex');
+  const send=()=>{const f=form();f.set('ticket',ticket);return post('owner',owner,f)};
+  const put=env.media.put;
+  env.media.put=async (k,...args)=>{if(k.endsWith('/image'))throw Error('storage');await put(k,...args)};
+  try{assert.equal((await send()).status,503)}finally{env.media.put=put}
+  assert.equal(objects.size,0);
+  const r=await send();assert.equal(r.status,201);
+  await post('remove/'+(await r.json()).id,owner);
+});
 test('separate credentials, role confinement, format checks and owner removal',async()=>{
   assert.equal((await post('owner',guest,form())).status,403);
   assert.equal((await post('guest',owner,form())).status,403);

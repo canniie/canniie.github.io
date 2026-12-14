@@ -12,6 +12,10 @@ The `plog` function serves the existing GitHub Pages album from a dedicated Supa
 
 The upload cap is 20 MiB per post. The owner stack reserves up to 600 MiB and the guest stack up to 250 MiB, including thumbnails. The files bundled with the homepage stay on GitHub Pages.
 
+## Upload recovery
+
+The browser keeps a random 32-byte ticket for the currently selected file and album. The server derives a stable post ID and claims it transactionally before writing any objects. A retry returns the existing post. A text POST to `/v1/receipt` with the ticket and album checks for completion without resending the file. It returns only public post fields. Older clients can still omit the ticket. Deploy the backend before enabling retries in the browser.
+
 ## Local tests
 
 Use Node 24, run `npm install --ignore-scripts` in this folder and run `npm test`. The tests use an in-memory PostgreSQL database, fake credentials and a storage fixture. They send no network requests.

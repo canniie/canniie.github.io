@@ -123,7 +123,12 @@ const Plog = (() => {
       const source=still?image:video;
       const thumb=await raster(source,540,'image/jpeg',.83);
       // Rasterizing normal photos drops private camera and location tags.
-      const full=animation?still:await raster(source,3840,still?.type==='image/png'?'image/png':'image/jpeg',.94);
+      const png=still?.type==='image/png';
+      let full=animation?still:await raster(source,3072,png?'image/png':'image/jpeg',.9);
+      if(!animation&&full.size>1600*1024){
+        const smaller=await raster(source,2400,png?'image/webp':'image/jpeg',.86);
+        if(smaller.size<full.size)full=smaller;
+      }
       requireThat(full.size+(clip?.size||0)<=maxBytes,messages.size);
       return {thumb,full,clip,animation};
     }finally{
@@ -140,27 +145,93 @@ const Plog = (() => {
       salt:encode('canniie.github.io/plog/v1/'+space)},key,256);
     return Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,'0')).join('');
   }
-  function write(path,key,data,progress){
+  const stopped='Transfer stopped. Your photo and caption are still here.';
+  const disconnected=()=>Object.assign(new Error(messages.connection),{retryable:true});
+  function write(path,key,data,progress,signal){
     return new Promise((resolve,reject)=>{
       const xhr=new XMLHttpRequest();
+      let stalled,slow;
+      const stop=()=>xhr.abort();
+      const clean=()=>{
+        clearTimeout(stalled);clearTimeout(slow);
+        signal.removeEventListener('abort',stop);
+      };
+      const activity=label=>{
+        clearTimeout(slow);clearTimeout(stalled);
+        slow=setTimeout(()=>progress(label),6000);
+        // Reset on actual bytes transferred so long, moving uploads can finish.
+        stalled=setTimeout(stop,18000);
+      };
       xhr.open('POST',API+path);
-      xhr.timeout=120000;
       xhr.setRequestHeader('X-Plog-Key',key);
       xhr.responseType='json';
-      xhr.upload.onprogress=e=>{if(e.lengthComputable)progress(Math.round(e.loaded/e.total*100))};
-      xhr.onload=()=>{
-        if(xhr.status>=200&&xhr.status<300&&xhr.response)resolve(xhr.response);
-        else reject(new Error(messages[xhr.response?.error]||messages.storage));
+      xhr.upload.onprogress=e=>{
+        const p=e.lengthComputable&&e.total?Math.floor(e.loaded/e.total*100):null;
+        progress(p===100?'Saving to the album…':'Sending your files…',p);
+        activity(p===100?'Waiting for confirmation…':'Slow connection. Still uploading…');
       };
-      xhr.onerror=xhr.ontimeout=()=>reject(new Error(messages.connection));
-      xhr.send(data);
+      xhr.onload=()=>{
+        clean();
+        if(xhr.status>=200&&xhr.status<300&&xhr.response)return resolve(xhr.response);
+        if(xhr.status>=500||xhr.status===408||!xhr.status||xhr.status<300)return reject(disconnected());
+        reject(new Error(messages[xhr.response?.error]||(xhr.status===413?messages.size:messages.storage)));
+      };
+      xhr.onerror=xhr.ontimeout=xhr.onabort=()=>{
+        clean();reject(signal.aborted?new Error(stopped):disconnected());
+      };
+      if(signal.aborted)return reject(new Error(stopped));
+      signal.addEventListener('abort',stop,{once:true});
+      activity('Waiting for the album…');
+      try{xhr.send(data)}catch(e){clean();reject(e)}
     });
+  }
+  // A failed response may mean the photo was saved but its reply was lost.
+  // Only retry automatically when this server supports upload receipts.
+  async function receipt(space,ticket,signal){
+    const check=new AbortController(),stop=()=>check.abort();
+    signal.addEventListener('abort',stop,{once:true});
+    const timer=setTimeout(stop,6000);
+    try{
+      const response=await fetch(API+'receipt',{method:'POST',credentials:'omit',redirect:'error',
+        body:JSON.stringify({space,ticket}),signal:check.signal});
+      if(!response.ok)return;
+      const result=await response.json();
+      if(result.post===null||result.post?.space===space)return result.post;
+    }catch{
+      if(signal.aborted)throw new Error(stopped);
+    }finally{
+      clearTimeout(timer);signal.removeEventListener('abort',stop);
+    }
+  }
+  async function publish(space,key,body,ticket,progress,signal){
+    body.set('ticket',ticket);
+    for(let attempt=1;attempt<=2;attempt++){
+      progress(attempt===1?'Connecting to the album…':'Trying again…',null);
+      try{return await write(space,key,body,progress,signal)}
+      catch(error){
+        if(!error.retryable||signal.aborted)throw error;
+        if(!navigator.onLine)throw new Error('You’re offline. Reconnect and try again with this photo.');
+        progress('Checking whether it was saved…',null);
+        const saved=await receipt(space,ticket,signal);
+        if(saved)return saved;
+        if(saved!==null||attempt===2)throw new Error('Couldn’t confirm the upload. Re-enter your password and retry here.');
+      }
+    }
   }
 
   function create(changed,conversation){
     const dialog=$('#composer'),form=$('#post-form'),submit=form.querySelector('[type=submit]');
     const password=$('#post-password'),pick=$('#media-file'),pair=$('#motion-file');
     const preview=$('#post-preview'),error=$('#post-error'),status=$('#plog-status');
+    const transfer=$('#transfer'),bar=transfer.querySelector('progress'),stop=$('#stop-upload');
+    let controller,ticket,noticeTimer;
+    stop.onclick=()=>controller?.abort();
+    function progress(label,percent){
+      $('#transfer-label').textContent=label;
+      if(percent===null)bar.removeAttribute('value');
+      else if(percent!==undefined)bar.value=percent;
+      submit.textContent=percent===100?'Publishing…':percent==null?'Uploading…':'Uploading '+percent+'%';
+    }
     const stored={owner:[],guest:[]};
     if(local){
       $('.public-note').textContent='Offline preview · Your posts stay on this Mac.';
@@ -169,6 +240,7 @@ const Plog = (() => {
     let selected='owner',deleting=null,media,original,previewURL,revision=0,busy=false,preparing=false;
     let syncId=0,lastLoad=0;
     function notice(message='',retry=false){
+      clearTimeout(noticeTimer);
       status.hidden=!message;
       status.querySelector('span').textContent=message;
       $('#refresh-posts').hidden=!retry;
@@ -202,6 +274,7 @@ const Plog = (() => {
       if(!document.hidden&&!$('.plog').hidden&&!dialog.open)load();
     });
     function setSpace(space){
+      if(space!==selected)ticket=null;
       selected=space;
       for(const b of $$('[data-destination]'))b.setAttribute('aria-pressed',b.dataset.destination===space);
       $('#guest-name').hidden=space!=='guest';
@@ -210,7 +283,7 @@ const Plog = (() => {
     }
     function clearMedia(){
       revision++;
-      media=original=null;preparing=false;
+      media=original=ticket=null;preparing=false;
       if(previewURL)URL.revokeObjectURL(previewURL);
       previewURL=null;preview.removeAttribute('src');preview.hidden=true;
       $('#replace-media').hidden=true;$('.choose-label').hidden=false;
@@ -220,7 +293,8 @@ const Plog = (() => {
     }
     function controls(){
       dialog.setAttribute('aria-busy',String(busy));
-      for(const el of dialog.querySelectorAll('button,input,textarea'))el.disabled=busy;
+      for(const el of dialog.querySelectorAll('button,input,textarea'))el.disabled=busy&&el!==stop;
+      transfer.hidden=!busy||!!deleting;
       submit.disabled=busy||preparing;
       submit.textContent=busy?'Checking…':deleting?'Remove post':local?'Save on this Mac':'Publish post';
     }
@@ -246,7 +320,7 @@ const Plog = (() => {
       try{
         const result=await prepare(files);
         if(id!==revision)return;
-        media=result;
+        media=result;ticket=null;
         original=files.find(f=>!isVideo(f));
         if(previewURL)URL.revokeObjectURL(previewURL);
         previewURL=URL.createObjectURL(media.animation?media.full:media.thumb);
@@ -267,17 +341,28 @@ const Plog = (() => {
     pair.onchange=()=>{if(pair.files[0]&&original)choose([original,pair.files[0]]);pair.value=''};
     for(const b of $$('[data-destination]'))b.onclick=()=>setSpace(b.dataset.destination);
     dialog.oncancel=e=>{if(busy)e.preventDefault()};
-    dialog.addEventListener('close',()=>{clearMedia();form.reset();password.value=''});
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      controller?.abort();clearMedia();form.reset();password.value='';
+    });
     form.onsubmit=async e=>{
       e.preventDefault();
       if(busy||preparing)return;
       if(!media&&!deleting)return warn('Choose a photo or a clip first.');
       const pass=password.value;
+      controller=new AbortController();
+      const {signal}=controller;
       password.value='';error.hidden=true;busy=true;controls();
+      if(!deleting){
+        progress('Preparing the upload…',null);
+        submit.scrollIntoView({block:'nearest'});
+      }
       try{
         const key=await keyFor(selected,pass);
+        if(signal.aborted)throw new Error(stopped);
         const body=new FormData();
         if(!deleting){
+          if(!ticket)ticket=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
           const caption=form.elements.caption.value.trim();
           body.append('title',Array.from(caption.split('\n')[0]).length<=22?caption.split('\n')[0]:'');
           body.append('caption',caption);
@@ -287,9 +372,9 @@ const Plog = (() => {
           if(media.clip)body.append('clip',media.clip,'motion');
           if(media.animation)body.append('animated','yes');
         }
-        const result=await write(deleting?'remove/'+deleting.id:selected,key,deleting?null:body,p=>{
-          if(!deleting)submit.textContent=p<100?'Uploading '+p+'%':local?'Saving…':'Publishing…';
-        });
+        const result=deleting?await write('remove/'+deleting.id,key,null,()=>{},signal)
+          :await publish(selected,key,body,ticket,progress,signal);
+        if(signal.aborted||!dialog.open)return;
         ++syncId;
         notice();
         if(deleting){
@@ -299,12 +384,14 @@ const Plog = (() => {
           changed(space);
         }else{
           const newPost=entry(result);
-          stored[selected].unshift(newPost);
+          stored[selected]=[newPost,...stored[selected].filter(p=>p.id!==newPost.id)];
           changed(selected,newPost.id);
+          notice('Published to '+(selected==='guest'?'Guests':'Yincan')+'.');
+          noticeTimer=setTimeout(()=>notice(),3500);
         }
         dialog.close();
-      }catch(e){warn(e.message||messages.connection)}
-      finally{busy=false;controls()}
+      }catch(e){if(dialog.open)warn(e.message||messages.connection)}
+      finally{controller=null;busy=false;controls()}
     };
     return {stored,load,compose};
   }

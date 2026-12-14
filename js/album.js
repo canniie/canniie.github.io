@@ -1,27 +1,22 @@
-// Each hobby points to its first print. Standalone photographs keep their
-// full compositions in the viewer. The illustrations share a contact sheet.
+// Keep the original photo IDs stable when reordering or removing prints.
 const Journal = (() => {
   const concertIndex = 3;
   const interests = [
     ['Photography', 'Sometimes I point my camera at a window. I love how the rain turns everything behind it into a watercolor.', 2, 0, 0],
-    ['Dancing', 'The best part of learning a routine is the moment I stop counting and just dance.', 0, 0, 7],
-    ['Scenery', 'Window seat, please. I could spend the entire trip watching the view change.', 2, 1, 4],
+    ['Dancing', 'The best part of learning a routine is the moment I stop counting and just dance.', 0, 0],
+    ['Scenery', 'Window seat, please. I could spend the entire trip watching the view change.', 2, 1],
     ['Little cakes', 'Small cakes leave room for a second flavor. I always save a blueberry for the last bite.', 0, 1, 6],
-    ['Badminton', 'My favorite sound on the court is the steady rhythm of a long rally.', 1, 0, 8],
+    ['Badminton', 'My favorite sound on the court is the steady rhythm of a long rally.', 1, 0],
     ['Matcha', 'Lattes, ice cream, cookies, cake… if there’s matcha in it, I want a bite.', 1, 1, 5],
     ['Cai Xukun', 'One song by 蔡徐坤 is never just one song. I always hit replay.', 'images/kun-thumb.webp', null, concertIndex]
   ];
   const pictures = [
-    ['Behind the lens', 'The smiley face comes along for every shot.', 'A black camera on a strap below a little smiley face', 'images/camera.jpg', 'images/camera-thumb.webp'],
-    ['Rain in focus', 'I focused on the drops and let the petals go soft.', 'A pale pink flower behind rain-speckled glass', 'images/rain-flower.jpg', 'images/rain-flower-thumb.webp'],
-    ['Watercolors', 'A wash of coral and blue, painted by the rain.', 'Coral, lavender and blue light diffused by a wet window', 'images/rain-pastel.jpg', 'images/rain-pastel-thumb.webp'],
-    ['KUN', 'Cai Xukun on stage. I love this moment in black and white.', 'Cai Xukun singing on a concert screen beside the letters KUN', 'images/kun-live.jpg'],
-    ['A piece of blue', 'One little sail, a whole lot of sea.', 'Sailboat, wildflowers and a blue sea', null],
-    ['Matcha hour', 'Even the table matches my matcha.', 'A cup of iced matcha and a wrapped straw on a sunlit green table', 'images/iced-matcha.jpg', 'images/iced-matcha-thumb.webp'],
-    ['Saved for last', 'Two forks, three blueberries. Who gets the last one?', 'A pink and green slice of cake topped with three blueberries beside two forks', 'images/blueberry-cake.jpg', 'images/blueberry-cake-thumb.webp'],
-    ['On tiptoe', 'Light dancing before anyone else arrives.', 'Slippers in a sunlit dance studio', 0, 2],
-    ['One more rally', 'A pause between games.', 'Racket and shuttlecock on a blue court', 1, 2],
-    ['Look up', 'If I could keep just one light on, it would be this one.', 'Moon above rose-tinted clouds', 0, 1]
+    [0, 'Behind the lens', 'The smiley face comes along for every shot.', 'A black camera on a strap below a little smiley face', 'images/camera.jpg', 'images/camera-thumb.webp'],
+    [1, 'Rain in focus', 'I focused on the drops and let the petals go soft.', 'A pale pink flower behind rain-speckled glass', 'images/rain-flower.jpg', 'images/rain-flower-thumb.webp'],
+    [2, 'Watercolors', 'A wash of coral and blue, painted by the rain.', 'Coral, lavender and blue light diffused by a wet window', 'images/rain-pastel.jpg', 'images/rain-pastel-thumb.webp'],
+    [3, 'KUN', 'Cai Xukun on stage. I love this moment in black and white.', 'Cai Xukun singing on a concert screen beside the letters KUN', 'images/kun-live.jpg'],
+    [5, 'Matcha hour', 'Even the table matches my matcha.', 'A cup of iced matcha and a wrapped straw on a sunlit green table', 'images/iced-matcha.jpg', 'images/iced-matcha-thumb.webp'],
+    [6, 'Saved for last', 'Two forks, three blueberries. Who gets the last one?', 'A pink and green slice of cake topped with three blueberries beside two forks', 'images/blueberry-cake.jpg', 'images/blueberry-cake-thumb.webp'],
   ];
   const kunIndex = interests.findIndex(item => item[4] === concertIndex);
   const photoLinks = new Map([['photography', 0], ['kun', concertIndex], ['matcha', 5], ['cake', 6]]);
@@ -149,12 +144,13 @@ const Journal = (() => {
       const copy = $('.hobby-copy');
       charms.forEach((charm, index) => {
         const name = interests[index][0];
-        charm.title = index === i ? 'See ' + name + ' in my plog' : name;
+        charm.title = index === i ? (interests[i][4] == null ? 'Open my plog' : 'See ' + name + ' in my plog') : name;
         charm.setAttribute('aria-label',charm.title);
         charm.setAttribute('aria-pressed', index === i);
       });
       const entry = [...photoLinks].find(([,index]) => index === interests[i][4])?.[0];
       toPlog.setAttribute('href', entry ? '#plog/' + entry : '#plog');
+      toPlog.firstChild.textContent = entry ? 'See it in my plog ' : 'Open my plog ';
       copy.querySelector('h2').textContent = title;
       copy.querySelector('p').textContent = note;
       dots.forEach((dot,index)=>dot.setAttribute('aria-pressed',i === index));
@@ -170,15 +166,11 @@ const Journal = (() => {
     const portrait={id:'portrait',title:'Hi, it’s me',caption:'A little time on the other side of the lens.',
       alt:'Yincan in a white sweater, resting her cheek on her hand',label:'Yincan · A portrait',
       image:'images/yincan.jpg',thumb:'images/yincan-thumb.webp'};
-    const originals=pictures.map(([title,caption,alt,x,y],i)=>{
-      const photo=typeof x==='string';
-      return {
-        id:'local-'+i,title,caption,alt,
-        ...(photo?{image:x,thumb:y}:{x,y}),
-        label:i<concertIndex?'My photography · '+(i+1)+' of '+concertIndex:
-          i===concertIndex?'On repeat · 蔡徐坤':photo?'A little café break':'An illustrated journal entry'
-      };
-    });
+    const originals=pictures.map(([number,title,caption,alt,image,thumb])=>({
+      id:'local-'+number,title,caption,alt,image,thumb,
+      label:number<concertIndex?'My photography · '+(number+1)+' of '+concertIndex:
+        number===concertIndex?'On repeat · 蔡徐坤':'A little café break'
+    }));
     const souvenir=src=>({id:'finish',title:'Volcano Run',caption:'Kuromi brought a flag back to the island.',
       alt:'Kuromi at the finish line on Volcano Island',image:src,label:'A souvenir from Volcano Run'});
     const saved=storage.get('finish-photo');
@@ -204,18 +196,8 @@ const Journal = (() => {
     function finish(src) {
       storage.set('finish-photo',src);
       originals[pictures.length]=souvenir(src);
-      pendingPrint=pictures.length;
+      pendingPrint='finish';
       updateStacks();
-    }
-    function paintPhoto(el,item) {
-      el.setAttribute('aria-label',item.alt);
-      const url=item.thumb||item.image;
-      const concert=item===originals[concertIndex];
-      el.classList.toggle('concert',concert);
-      el.classList.toggle('seaside',item.x===null);
-      el.style.backgroundImage=url?'url('+JSON.stringify(url)+')':'';
-      el.style.backgroundSize=url?(concert?'contain':'cover'):'';
-      el.style.backgroundPosition=url||item.x===null?'center':item.x*50+'% '+item.y*50+'%';
     }
     function updateStacks(){
       for(const tab of $$('[data-stack]')){
@@ -234,17 +216,13 @@ const Journal = (() => {
     function addPrint(item,i){
       const card=document.createElement('article'),print=document.createElement('button');
       card.className='print-card';
-      const image=document.createElement(item.thumb?'img':'span'),name=document.createElement('span');
+      const image=document.createElement('img'),name=document.createElement('span');
       print.className='enlargement';
       print.tabIndex=0;
       image.className='print-photo';
-      if(item.thumb){
-        image.loading='lazy';image.decoding='async';image.alt=item.alt;image.draggable=false;
-        image.src=item.thumb;
-      }else{
-        image.setAttribute('role','img');
-        paintPhoto(image,item);
-      }
+      image.loading='lazy';image.decoding='async';image.alt=item.alt;image.draggable=false;
+      image.src=item.thumb||item.image;
+      image.classList.toggle('concert',item.id==='local-'+concertIndex);
       name.textContent=item.title;
       print.append(image,name);
       if(item.kind==='live'||item.kind==='gif'){
@@ -310,7 +288,7 @@ const Journal = (() => {
     function updateCounter(n){
       const item=cards[n];
       $('.counter').textContent=String(n+1).padStart(2,'0')+'   /   '+cards.length;
-      $('.disclosure').textContent=grid?(space==='guest'?'Notes from visitors':'Photography, favorites and illustrations'):item?.credit||item?.label||'';
+      $('.disclosure').textContent=grid?(space==='guest'?'Notes from visitors':'Photography and favorites'):item?.credit||item?.label||'';
     }
     const filmWheel=wheel(windowEl,1,spread,updateCounter,reduced);
     let lastWheel=0;
@@ -359,26 +337,25 @@ const Journal = (() => {
       const i=openIndex=wrap(n,cards.length),item=cards[i];
       preserve=true;
       stopClip();
-      const target=$('#viewer .print-photo'),full=$('#viewer .original');
+      const full=$('#viewer .original');
       live.hidden=!item.clip;
-      target.hidden=!!item.image;
-      full.hidden=!item.image||!!item.clip;
+      full.hidden=!!item.clip;
       if(full.hidden)full.removeAttribute('src');
       if(item.clip){
         play.hidden=false;playError.hidden=true;
         video.controls=false;video.muted=true;
         video.poster=item.image;video.src=item.clip;
-      }else if(item.image){
+      }else{
         full.src=item.image;
         full.alt=item.alt;
-      }else paintPhoto(target,item);
+      }
       $('#caption').textContent=item.title;
       $('.caption-row p').textContent=item.caption===item.title?'':item.caption;
       $('.post-credit').hidden=!item.space;
       $('.post-credit span').textContent=item.credit||'';
       for(const b of $$('[data-film]'))b.disabled=cards.length<2;
       if(!viewer.open)viewer.showModal();
-      else if(!reduced)(item.clip?live:item.image?full:target).animate([{opacity:.3},{opacity:1}],{duration:270});
+      else if(!reduced)(item.clip?live:full).animate([{opacity:.3},{opacity:1}],{duration:270});
       if(!grid)filmWheel.turnTo(i);
       conversation.open(item.id,focusReply);
       sound('shutter');
@@ -432,7 +409,7 @@ const Journal = (() => {
       const nextSpace=entry==='guests'?'guest':'owner';
       const changed=space!==nextSpace;
       space=nextSpace;
-      const target=originals[pendingPrint];
+      const target=originals.find(p=>p.id===(pendingPrint==='finish'?'finish':'local-'+pendingPrint));
       preserve=!!target;
       pendingPrint=null;
       if(target&&grid)viewMode(false,false);

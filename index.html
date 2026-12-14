@@ -7,9 +7,9 @@
   <meta name="description" content="Yincan Hong, first-year Applied Statistics student at Guangdong University of Technology. Meet me and Kuromi on my little volcanic island.">
   <title>Yincan Hong · About me</title>
   <link rel="icon" href="moon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <link rel="stylesheet" href="game.css?v=2">
-  <link rel="stylesheet" href="plog.css?v=4">
+  <link rel="stylesheet" href="plog.css?v=5">
   <link rel="stylesheet" href="conversation.css?v=5">
   <template id="island-code">
     <script defer src="vendor/three.min.js"></script>
@@ -22,9 +22,9 @@
   </template>
   <script defer src="js/game.js?v=3"></script>
   <script defer src="js/volcano.js?v=3"></script>
-  <script defer src="js/plog.js?v=6"></script>
+  <script defer src="js/plog.js?v=7"></script>
   <script defer src="js/conversation.js?v=5"></script>
-  <script defer src="js/album.js?v=4"></script>
+  <script defer src="js/album.js?v=5"></script>
   <script defer src="js/audio.js?v=2"></script>
   <script defer src="js/app.js?v=3"></script>
 </head>
@@ -269,7 +269,6 @@
         <button type="button" id="expand-photo" aria-label="View larger" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6m10 6V4h-6M4 14v6h6m10-6v6h-6"/></svg>
         </button>
-        <div class="print-photo" role="img"></div>
         <img decoding="async" class="original" alt="" hidden>
         <div class="live-frame" hidden>
           <video playsinline muted preload="none"></video>
@@ -359,6 +358,13 @@
       <label class="field"><span id="pass-label">Yincan’s password</span><input id="post-password" required name="pass" type="password" maxlength="128" autocomplete="off"></label>
       <p id="post-error" role="alert" hidden></p>
       <p class="public-note">Posts are public. Check your photo and location details before sharing.</p>
+      <div id="transfer" hidden>
+        <div class="transfer-row">
+          <span id="transfer-label" role="status"></span>
+          <button type="button" id="stop-upload">Stop</button>
+        </div>
+        <progress aria-label="Upload progress" max="100"></progress>
+      </div>
       <button type="submit" class="new-post">Publish photo</button>
     </form>
   </dialog>

@@ -6,7 +6,8 @@ export function createMedia(url,key,send=fetch){
   if(key?.startsWith('eyJ'))auth.Authorization='Bearer '+key;
   function call(path,method,headers={},body){
     if(!key)throw new Error('Missing server storage configuration');
-    return send(base+path,{method,headers:{...auth,...headers},body,redirect:'error'});
+    const signal=method==='GET'&&path.startsWith('/object/')?undefined:AbortSignal.timeout(18000);
+    return send(base+path,{method,headers:{...auth,...headers},body,signal,redirect:'error'});
   }
   async function change(path,method,data){
     const response=await call(path,method,{'Content-Type':'application/json'},JSON.stringify(data));
