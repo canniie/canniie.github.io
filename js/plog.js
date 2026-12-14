@@ -3,7 +3,7 @@
 const Plog = (() => {
   const local=location.hostname==='127.0.0.1'&&['43117','43118'].includes(location.port);
   const API=local?'/v1/':location.origin==='https://canniie.github.io'
-    ?'https://canniie-plog.christianolsonxyul.chatgpt.site/v1/':null;
+    ?'https://qquccrdtrddokltjzxrf.supabase.co/functions/v1/plog/v1/':null;
   const maxBytes=20*1024*1024;
   const $=s=>document.querySelector(s);
   const $$=s=>[...document.querySelectorAll(s)];

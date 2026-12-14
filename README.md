@@ -15,7 +15,7 @@ Choose **Yincan** or **[Guests](index.html#plog/guests)**, select **New post**, 
 - Choose a photo, GIF or animated WebP. The film strip and grid show small covers. Open a print to see the full image or animation.
 - To post a Live Photo, select the still and motion clip together or add the clip after selecting a still. On iPhone, **Save as Video** in Photos also works. Supported Android Motion Photos with an embedded MP4 open directly. Tap **Live** in the viewer to play. Playback depends on browser codec support.
 - Each post can contain up to 20 MB. The picker accepts clips up to 15 seconds. The site renders still photos at up to 3840 pixels on the long side. Original animations and videos may retain location metadata.
-- [plog.js](js/plog.js) prepares the cover and connects to the upload service. The local preview uses only its loopback server, with a separate database. Opening the static checkout alone doesn't connect to the public album.
+- [plog.js](js/plog.js) prepares the cover and connects to the [Supabase album service](_plog/README.md). GitHub Pages serves the original prints and the website. Supabase stores new uploads, hearts and comments. The local preview uses only its loopback server, with a separate database. Opening the static checkout alone doesn't connect to the public album.
 
 ## Hearts and comments
 
