@@ -177,14 +177,11 @@ const Plog = (() => {
       if(!API||(!force&&Date.now()-lastLoad<10000))return;
       const id=++syncId;
       notice('Checking for new photos…');
-      const controller=new AbortController();
-      const timer=setTimeout(()=>controller.abort(),15000);
       try{
-        const res=await fetch(API+'posts',{cache:'no-store',credentials:'omit',signal:controller.signal,headers:conversation.headers()});
-        const {posts,counts,badge}=await res.json();
-        requireThat(res.ok&&Array.isArray(posts),messages.storage);
+        const {posts,counts,badge,started}=await conversation.load();
+        requireThat(Array.isArray(posts),messages.storage);
         if(id!==syncId)return;
-        conversation.sync(counts,badge);
+        conversation.sync(counts,badge,started);
         const all=posts.map(entry);
         // Posts are immutable. An unchanged list needs no new DOM or decodes.
         let refresh=false;
@@ -198,7 +195,7 @@ const Plog = (() => {
         if(refresh)changed();
       }catch{
         if(id===syncId)notice('New posts are unavailable right now.',true);
-      }finally{clearTimeout(timer)}
+      }
     }
     $('#refresh-posts').onclick=()=>load(true);
     document.addEventListener('visibilitychange',()=>{

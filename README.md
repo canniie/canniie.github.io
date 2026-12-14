@@ -21,6 +21,8 @@ Choose **Yincan** or **[Guests](index.html#plog/guests)**, select **New post**, 
 
 Both albums use the same interaction controls. Tap a heart to add or remove your like. The count belongs to the print. The browser saves a random identifier so it can recognize its heart and guest avatar on the next visit.
 
+A small clock on the heart means the change is waiting for a connection. With browser storage enabled, a pending like or unlike survives a reload. The page retries when reconnected or reopened. Each retry sends the last choice for that photo, so a lost reply cannot count the same like twice.
+
 Select the comment bubble or open a print to join its conversation. Choose **Guest** or **Yincan** and enter the corresponding password before sending. The viewer forgets the verification when you close it, switch identities or select **Lock**. Guest comments from this browser appear on the right when using the guest identity. Other guests sharing the password remain separate. Yincan can remove comments from either album. A guest can remove their own messages.
 
 The [conversation code](js/conversation.js) reads counts with the album and opens one thread at a time. The ten original IDs, the portrait and each uploaded post have separate threads. Local game finish prints share a Volcano Run conversation. The game capture stays on the device.

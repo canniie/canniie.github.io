@@ -30,11 +30,14 @@ const Conversation=(()=>{
     const reply=$('.reply'),text=$('#reply-text'),pass=$('#reply-pass'),lock=$('#lock-reply');
     const send=$('.send-reply'),status=$('.reply-status'),toast=$('.plog-toast');
     const choices=[...reply.querySelectorAll('[data-role]')];
-    const counts=new Map(),pending=new Set();
+    // Counts are server snapshots. Pending hearts are the visitor's latest
+    // choice, kept separately so a slow read can never cancel a tap.
+    const counts=new Map(),pending=new Map(),sending=new Set(),confirmedAt=new Map();
+    let revision=0;
     let token,post=null,badge=0,role=storage.get('reply-role')==='owner'?'owner':'guest';
     let generation=0,readNumber=0,timer,toastTimer,reading=false,busy=false,verified=null;
     let messages=[],pendingRemoval=null;
-    function headers(){
+    function visitor(){
       if(!token){
         token=storage.get('reader');
         if(!/^[a-f0-9]{64}$/.test(token||'')){
@@ -42,80 +45,168 @@ const Conversation=(()=>{
           storage.set('reader',token);
         }
       }
-      return {'X-Plog-Visitor':token};
+      return token;
     }
-    async function request(path,data,key){
+    async function request(path,data,{key,keepalive=false}={}){
       if(!Plog.API)throw new Error('Open the local preview to join the conversation.');
-      const options={headers:headers(),credentials:'omit',cache:'no-store',redirect:'error'};
-      if(data){
-        options.method='POST';options.headers['Content-Type']='application/json';
-        if(key)options.headers['X-Plog-Key']=key;
+      const started=revision;
+      const options={method:'POST',credentials:'omit',redirect:'error',keepalive};
+      if(key){
+        options.headers={'X-Plog-Visitor':visitor(),'Content-Type':'application/json','X-Plog-Key':key};
         options.body=JSON.stringify(data);
+      }else{
+        // A string body uses text/plain. Avoid an extra OPTIONS request on
+        // mobile networks and keep the visitor identifier out of the URL.
+        options.body=JSON.stringify({visitor:visitor(),...(data||{read:true})});
       }
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),12000);
       try{
         const res=await fetch(Plog.API+path,{...options,signal:controller.signal});
-        const json=await res.json();
+        const json=await res.json().catch(()=>null);
         if(!res.ok){
           const reasons={password:'Check the password for this identity.',text:'Write a comment first.',
             missing:'This post has been removed.',forbidden:'This comment cannot be removed with this identity.'};
-          throw new Error(reasons[json.error]||Plog.messages[json.error]||'Please try again.');
+          const error=new Error(reasons[json?.error]||Plog.messages[json?.error]||'Please try again.');
+          error.retryable=res.status>=500||res.status===408;
+          throw error;
         }
-        return json;
+        if(!json||typeof json!=='object')throw new SyntaxError();
+        return {...json,started};
       }catch(e){
-        if(e instanceof TypeError||e.name==='AbortError'||e instanceof SyntaxError)throw new Error('Couldn’t reach the album. Please try again.');
+        if(e.retryable===undefined){
+          const error=new Error('Couldn’t reach the album. Please try again.');
+          error.retryable=true;
+          throw error;
+        }
         throw e;
       }finally{clearTimeout(timeout)}
     }
     function notice(message=''){
       status.textContent=message;status.hidden=!message;
     }
-    function explain(message){
-      if(viewer.open)return notice(message);
+    function explain(id,message){
+      (viewer.open?viewer:document.body).append(toast);
+      toast.dataset.topic=id;
       clearTimeout(toastTimer);toast.textContent=message;toast.hidden=false;
       toastTimer=setTimeout(()=>toast.hidden=true,3500);
     }
+    function visibleStats(id){
+      const value=counts.get(id)||empty,choice=pending.get(id);
+      if(!choice||choice.liked===!!value.liked)return value;
+      return {...value,liked:choice.liked,hearts:Math.max(0,value.hearts+(choice.liked?1:-1))};
+    }
     function paint(group,id){
-      const value=counts.get(id)||empty;
+      const value=visibleStats(id);
       const like=group.querySelector('.like-button');
       like.querySelector('span').textContent=value.hearts;
       like.setAttribute('aria-pressed',!!value.liked);
-      like.setAttribute('aria-label',(value.liked?'Unlike':'Like')+' this post · '+value.hearts);
+      const choice=pending.get(id);
+      if(choice)like.dataset.sync=choice.failures?'waiting':'sending';
+      else delete like.dataset.sync;
+      const hint=choice?(choice.failures?' · Waiting to sync':' · Saving'):'';
+      like.setAttribute('aria-label',(value.liked?'Unlike':'Like')+' this post · '+value.hearts+hint);
       const chat=group.querySelector('.comment-button');
       if(chat){
         chat.querySelector('span').textContent=value.comments;
         chat.setAttribute('aria-label','Comments · '+value.comments);
       }else $('#thread-count').textContent=value.comments;
     }
-    function update(id,value){
-      counts.set(id,value);
+    function repaint(id){
       for(const el of document.querySelectorAll('.print-actions[data-topic="'+id+'"]'))paint(el,id);
       if(post===id)paint(heading,id);
     }
-    function sync(rows,number){
+    function update(id,value,started){
+      if((confirmedAt.get(id)||0)>started){
+        const prior=counts.get(id)||empty;
+        value={...value,hearts:prior.hearts,liked:prior.liked};
+      }
+      counts.set(id,value);
+      repaint(id);
+    }
+    function sync(rows,number,started){
       if(!Array.isArray(rows))return;
       badge=number||0;
       const fresh=new Map(rows.map(row=>[row.post,row]));
       for(const id of new Set([...counts.keys(),...fresh.keys()])){
-        if(!pending.has(id)&&post!==id)counts.set(id,fresh.get(id)||empty);
+        if(post!==id&&(confirmedAt.get(id)||0)<=started)counts.set(id,fresh.get(id)||empty);
       }
       for(const el of document.querySelectorAll('.print-actions'))paint(el,el.dataset.topic);
+      rememberHearts();
       drawIdentities();
+      resumeHearts();
     }
-    async function toggle(id,button){
-      if(!id||pending.has(id))return;
-      pending.add(id);
-      const prev=counts.get(id)||empty,liked=!prev.liked;
-      update(id,{...prev,liked,hearts:prev.hearts+(liked?1:-1)});
-      if(liked&&!reduced)button.querySelector('svg').animate(
-        [{transform:'scale(.84)'},{transform:'scale(1.34)'},{transform:'scale(1)'}],{duration:310});
+    // Replay the desired state even when a previous response was lost.
+    // The cache contains no passwords or comment text.
+    function rememberHearts(){
+      const rows=[];
+      for(const id of new Set([...counts.keys(),...pending.keys()])){
+        const value=counts.get(id)||empty;
+        if(value.liked||pending.has(id))rows.push([id,value.hearts,!!value.liked,pending.get(id)?.liked]);
+      }
+      storage.set('hearts',JSON.stringify({visitor:visitor(),rows}));
+    }
+    function restoreHearts(){
+      if(!Plog.API)return;
       try{
-        const result=await request('hearts/'+id,{liked});
-        update(id,result.stats);
-        if(liked)sound('tap');
-      }catch(e){update(id,prev);explain(e.message)}
-      finally{pending.delete(id)}
+        const saved=JSON.parse(storage.get('hearts'));
+        if(!saved||saved.visitor!==visitor())return;
+        for(const [id,hearts,liked,desired] of saved.rows){
+          if(!/^(portrait|finish|local-[0-9]|[a-f0-9-]{36})$/.test(id)||!Number.isSafeInteger(hearts))continue;
+          counts.set(id,{...empty,hearts,liked});
+          if(typeof desired==='boolean')pending.set(id,{liked:desired,failures:1});
+        }
+      }catch{/* Ignore damaged browser storage. */}
+    }
+    async function sendHeart(id){
+      const choice=pending.get(id);
+      if(!choice||sending.has(id))return;
+      clearTimeout(choice.timer);
+      sending.add(id);
+      try{
+        const {stats}=await request('hearts/'+id,{liked:choice.liked},{keepalive:!choice.failures});
+        if(stats?.post!==id||!!stats.liked!==choice.liked)throw new Error('Please try again.');
+        confirmedAt.set(id,++revision);
+        counts.set(id,stats);
+        if(pending.get(id)?.liked===choice.liked)pending.delete(id);
+        if(toast.dataset.topic===id)toast.hidden=true;
+      }catch(e){
+        if(choice!==pending.get(id))return;
+        if(e.retryable){
+          choice.failures++;
+          if(choice.failures===1)explain(id,'Heart pending. It will sync when the album is reachable.');
+          const delay=Math.min(120000,2000*2**Math.min(choice.failures-1,6));
+          choice.timer=setTimeout(()=>{if(!document.hidden&&navigator.onLine!==false)sendHeart(id)},delay);
+        }else{
+          pending.delete(id);
+          explain(id,e.message);
+        }
+      }finally{
+        sending.delete(id);
+        rememberHearts();
+        repaint(id);
+        if(pending.has(id)&&choice!==pending.get(id))sendHeart(id);
+      }
+    }
+    function resumeHearts(){
+      if(!document.hidden&&navigator.onLine!==false)for(const id of pending.keys())sendHeart(id);
+    }
+    restoreHearts();
+    window.addEventListener('online',resumeHearts);
+    window.addEventListener('pageshow',resumeHearts);
+    document.addEventListener('visibilitychange',resumeHearts);
+    function toggle(id,button){
+      if(!id)return;
+      if(!Plog.API)return explain(id,'Open the published album to like a photo.');
+      const liked=!visibleStats(id).liked;
+      clearTimeout(pending.get(id)?.timer);
+      pending.set(id,{liked,failures:0});
+      rememberHearts();
+      repaint(id);
+      sendHeart(id);
+      if(liked&&!reduced)button.querySelector('svg').animate?.(
+        [{transform:'scale(.84)'},{transform:'scale(1.34)'},{transform:'scale(1)'}],{duration:310});
+      if(liked)sound('tap');
     }
     function actions(item,show){
       const group=element('div','print-actions');
@@ -214,10 +305,12 @@ const Conversation=(()=>{
       try{
         const data=await request('comments/'+id+before);
         if(readNumber!==number||id!==post)return;
-        if(!pending.has(id))update(id,data.stats);
+        update(id,data.stats,data.started);
         const height=list.scrollHeight,top=list.scrollTop;
         const atEnd=height-top-list.clientHeight<45;
-        if(mode==='refresh'&&messages.length===data.stats.comments&&
+        const recovering=status.querySelector('.retry');
+        if(recovering)notice();
+        if(!recovering&&mode==='refresh'&&messages.length===data.stats.comments&&
           messages.at(-1)?.id===data.items.at(-1)?.id)return;
         if(cursor){
           messages=[...data.items,...messages];
@@ -233,7 +326,7 @@ const Conversation=(()=>{
         else list.scrollTop=top;
       }catch(e){
         if(number===readNumber&&mode!=='refresh'){
-          notice(e.message);
+          notice(e.retryable?'Comments couldn’t load.':e.message);
           const retry=element('button','retry','Retry');
           retry.type='button';
           retry.onclick=()=>{notice();read(mode)};
@@ -255,6 +348,7 @@ const Conversation=(()=>{
       schedule();
       if(post&&!document.hidden)read('refresh');
     });
+    window.addEventListener('online',()=>{if(post&&!document.hidden)read('refresh')});
     function resetThread(){
       generation++;readNumber++;
       clearInterval(timer);
@@ -294,8 +388,8 @@ const Conversation=(()=>{
         const key=verified||await Plog.keyFor(identity,secret);
         if(current!==generation)return;
         const endpoint='comments/'+id+(removing?'/'+removing+'/remove':'');
-        const result=await request(endpoint,removing?{role:identity}:{role:identity,message:value},key);
-        update(id,result.stats);
+        const result=await request(endpoint,removing?{role:identity}:{role:identity,message:value},{key});
+        update(id,result.stats,result.started);
         if(current!==generation)return;
         verified=key;storage.set('reply-role',role);
         drawIdentities();
@@ -322,7 +416,7 @@ const Conversation=(()=>{
         if(current===generation){busy=false;controls()}
       }
     };
-    return {headers,sync,actions,open,close};
+    return {load:()=>request('posts'),sync,actions,open,close};
   }
   return {create};
 })();

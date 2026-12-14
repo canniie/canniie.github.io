@@ -9,11 +9,18 @@
 .like-button svg,.comment-button svg,.send-reply svg,#expand-photo svg,.erase svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 .like-button[aria-pressed=true]{color:#ca2947}
 .like-button[aria-pressed=true] svg{fill:#ee4561;stroke:#d73952}
+.like-button[data-sync]{position:relative}
+.like-button[data-sync]::after{content:"";position:absolute;right:0;top:0;width:10px;height:10px;border-radius:50%;background:#fffdf8;border:1px solid #9b6049;pointer-events:none}
+.like-button[data-sync="sending"]::after{border-color:#ead8d0;border-top-color:#ab3452;animation:save-heart .9s linear infinite}
+.like-button[data-sync="waiting"]::after{background:linear-gradient(#87503b,#87503b) center 2px/1px 4px no-repeat,linear-gradient(#87503b,#87503b) 5px 5px/3px 1px no-repeat,#fffdf8}
+@keyframes save-heart{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.like-button[data-sync]::after{animation:none}}
 @media(hover:hover){
   .like-button:hover{color:#b32b4d;background:#fff0ef}
   .comment-button:hover{color:#5c407b;background:#f2edf8}
 }
-.plog-toast{background:#40223d;color:white;position:fixed;bottom:34px;left:50%;transform:translateX(-50%);border-radius:16px;padding:12px 18px;font-size:14px;z-index:12;max-width:90vw;width:max-content}
+.plog-toast{background:#40223d;color:white;position:fixed;bottom:34px;left:50%;transform:translateX(-50%);border-radius:16px;padding:12px 18px;font-size:14px;z-index:12;max-width:90vw;width:max-content;pointer-events:none}
+#viewer .plog-toast{position:absolute;bottom:15px;max-width:93%}
 
 /* An open print with a small notebook beside it. */
 html:has(#viewer[open]){overflow:hidden}
